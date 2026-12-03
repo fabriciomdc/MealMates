@@ -30,14 +30,16 @@ export function Plan({ goal }: { goal: number }) {
           <h2>{NAMES[day]}</h2>
           <span className="muted"><strong className="total">{sumKcal(items).toLocaleString("pt-BR")}</strong> kcal</span>
         </div>
-        {items.map((item) => (
-          <div key={item.meal} className="card row">
-            <div className="grow"><small>{MEAL_LABELS[item.meal]} · {item.kcal} kcal</small><strong>{item.name}</strong></div>
-            <button className="round" aria-label={`Trocar ${MEAL_LABELS[item.meal]}`} onClick={() => setSwapping(item.meal)}>
-              <Icon name="swap" size={20} />
-            </button>
-          </div>
-        ))}
+        <div className="list cards">
+          {items.map((item) => (
+            <div key={item.meal} className="card row">
+              <div className="grow"><small>{MEAL_LABELS[item.meal]} · {item.kcal} kcal</small><strong>{item.name}</strong></div>
+              <button className="round" aria-label={`Trocar ${MEAL_LABELS[item.meal]}`} onClick={() => setSwapping(item.meal)}>
+                <Icon name="swap" size={20} />
+              </button>
+            </div>
+          ))}
+        </div>
         <button className="primary" disabled={used} onClick={() => setToday(Object.fromEntries(items.map((i) => [i.meal, i])))}>
           {used ? "Cardápio de hoje definido" : "Usar este cardápio hoje"}
         </button>

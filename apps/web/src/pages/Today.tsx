@@ -45,7 +45,7 @@ export function Today({ profile }: { profile: Profile }) {
         <ErrorNote message={entries.error} onRetry={entries.reload} />
         <ErrorNote message={error} />
         {!entries.data ? !entries.error && <p role="status">Carregando…</p> : (
-          <>
+          <div className="board">
             <section className="card ring">
               <svg width="104" height="104" viewBox="0 0 120 120" aria-hidden="true">
                 <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" strokeWidth="14" />
@@ -61,46 +61,48 @@ export function Today({ profile }: { profile: Profile }) {
               </div>
             </section>
 
-            {MEALS.map((meal) => {
-              if (done.has(meal)) {
-                return list.filter((e) => e.meal === meal).map((e) => (
-                  <div key={e.id} className="card row">
-                    <span className="mark on" role="img" aria-label="feito"><Icon name="check" size={16} /></span>
-                    <div className="grow"><small>{MEAL_LABELS[meal]}</small><strong>{e.name}</strong></div>
-                    <span className="kcal">{e.kcal} kcal</span>
-                    <button className="plain" disabled={busy} onClick={() => remove(e.id)} aria-label={`Remover ${e.name}`}><Icon name="close" size={18} /></button>
-                  </div>
-                ));
-              }
-              const item = suggestion(meal);
-              if (meal !== highlight) {
+            <div className="list">
+              {MEALS.map((meal) => {
+                if (done.has(meal)) {
+                  return list.filter((e) => e.meal === meal).map((e) => (
+                    <div key={e.id} className="card row">
+                      <span className="mark on" role="img" aria-label="feito"><Icon name="check" size={16} /></span>
+                      <div className="grow"><small>{MEAL_LABELS[meal]}</small><strong>{e.name}</strong></div>
+                      <span className="kcal">{e.kcal} kcal</span>
+                      <button className="plain" disabled={busy} onClick={() => remove(e.id)} aria-label={`Remover ${e.name}`}><Icon name="close" size={18} /></button>
+                    </div>
+                  ));
+                }
+                const item = suggestion(meal);
+                if (meal !== highlight) {
+                  return (
+                    <div key={meal} className="card row">
+                      <span className="mark" />
+                      <div className="grow"><small>{MEAL_LABELS[meal]}</small><strong>{item.name}</strong></div>
+                      <span className="kcal">{item.kcal} kcal</span>
+                      <button className="plain" disabled={busy} onClick={() => eat(item)} aria-label={`Comi ${item.name}`}><Icon name="plus" size={18} /></button>
+                    </div>
+                  );
+                }
                 return (
-                  <div key={meal} className="card row">
-                    <span className="mark" />
-                    <div className="grow"><small>{MEAL_LABELS[meal]}</small><strong>{item.name}</strong></div>
-                    <span className="kcal">{item.kcal} kcal</span>
-                    <button className="plain" disabled={busy} onClick={() => eat(item)} aria-label={`Comi ${item.name}`}><Icon name="plus" size={18} /></button>
+                  <div key={meal} className="card highlight">
+                    <div className="row">
+                      <div className="grow"><small>{MEAL_LABELS[meal]} · agora</small><strong>{item.name}</strong></div>
+                      <span className="kcal">{item.kcal} kcal</span>
+                    </div>
+                    <div className="pair">
+                      <button className="primary" disabled={busy} onClick={() => eat(item)}>Comi isso</button>
+                      <button className="secondary" onClick={() => setSwapping(meal)}>Trocar</button>
+                    </div>
                   </div>
                 );
-              }
-              return (
-                <div key={meal} className="card highlight">
-                  <div className="row">
-                    <div className="grow"><small>{MEAL_LABELS[meal]} · agora</small><strong>{item.name}</strong></div>
-                    <span className="kcal">{item.kcal} kcal</span>
-                  </div>
-                  <div className="pair">
-                    <button className="primary" disabled={busy} onClick={() => eat(item)}>Comi isso</button>
-                    <button className="secondary" onClick={() => setSwapping(meal)}>Trocar</button>
-                  </div>
-                </div>
-              );
-            })}
+              })}
 
-            {other
-              ? <OtherFood date={date} initialMeal={highlight ?? "lanche"} onClose={() => setOther(false)} onSaved={() => { setOther(false); entries.reload(); }} />
-              : <button className="secondary" onClick={() => setOther(true)}>+ Comi outra coisa</button>}
-          </>
+              {other
+                ? <OtherFood date={date} initialMeal={highlight ?? "lanche"} onClose={() => setOther(false)} onSaved={() => { setOther(false); entries.reload(); }} />
+                : <button className="secondary" onClick={() => setOther(true)}>+ Comi outra coisa</button>}
+            </div>
+          </div>
         )}
         {swapping && (
           <SwapSheet meal={swapping} current={suggestion(swapping).name} onClose={() => setSwapping(undefined)}

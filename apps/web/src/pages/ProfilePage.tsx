@@ -27,7 +27,7 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
         <Header title={view}>
           <button className="back" aria-label="Voltar ao perfil" onClick={() => setView(undefined)}><Icon name="back" /></button>
         </Header>
-        <div className="content">
+        <div className="content narrow">
           {view === "Informações pessoais" && <Details profile={profile} onSaved={onSaved} />}
           {view === "Metas" && <Goals profile={profile} onSaved={onSaved} />}
           {view === "Peso e progresso" && <Progress weights={weights} />}
@@ -48,7 +48,7 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
         <h1>{profile.name}</h1>
         <span>{profile.email}</span>
       </header>
-      <div className="content">
+      <div className="content narrow">
         <ErrorNote message={weights.error} onRetry={weights.reload} />
         <dl className="stats">
           <div className="card"><dt>Peso</dt><dd>{show(weights.data?.[0]?.kg, "kg")}</dd></div>

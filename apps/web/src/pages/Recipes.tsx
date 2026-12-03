@@ -44,29 +44,31 @@ export function Recipes() {
         <ErrorNote message={recipes.error} onRetry={recipes.reload} />
         <ErrorNote message={error} />
         <p className="notice" role="status">{added?.message}</p>
-        {!shown ? !recipes.error && <p role="status">Carregando…</p> : shown.map((r) => (
-          <div key={r.id} className="card">
-            <div className="row">
-              <button className="grow text" aria-expanded={open === r.id} onClick={() => { setOpen(open === r.id ? undefined : r.id); setConfirming(false); }}>
-                <strong>{r.name}</strong>
-                <small>{r.kcalPerServing} kcal · rende {r.servings}</small>
-              </button>
-              <button className="round" disabled={busy} aria-label={`Anotar 1 porção de ${r.name} hoje`} onClick={() => eat(r)}>
-                <Icon name={added?.id === r.id ? "check" : "plus"} size={20} />
-              </button>
-            </div>
-            {open === r.id && (
-              <>
-                {r.ingredients.length > 0
-                  ? <ul>{r.ingredients.map((i, n) => <li key={n}><span>{i.name}</span><span>{i.kcal} kcal</span></li>)}</ul>
-                  : <small>Sem ingredientes cadastrados.</small>}
-                <button className="link" disabled={busy} onClick={() => (confirming ? remove(r.id) : setConfirming(true))}>
-                  {confirming ? "Toque de novo para excluir" : "Excluir receita"}
+        <div className="list cards">
+          {!shown ? !recipes.error && <p role="status">Carregando…</p> : shown.map((r) => (
+            <div key={r.id} className="card">
+              <div className="row">
+                <button className="grow text" aria-expanded={open === r.id} onClick={() => { setOpen(open === r.id ? undefined : r.id); setConfirming(false); }}>
+                  <strong>{r.name}</strong>
+                  <small>{r.kcalPerServing} kcal · rende {r.servings}</small>
                 </button>
-              </>
-            )}
-          </div>
-        ))}
+                <button className="round" disabled={busy} aria-label={`Anotar 1 porção de ${r.name} hoje`} onClick={() => eat(r)}>
+                  <Icon name={added?.id === r.id ? "check" : "plus"} size={20} />
+                </button>
+              </div>
+              {open === r.id && (
+                <>
+                  {r.ingredients.length > 0
+                    ? <ul>{r.ingredients.map((i, n) => <li key={n}><span>{i.name}</span><span>{i.kcal} kcal</span></li>)}</ul>
+                    : <small>Sem ingredientes cadastrados.</small>}
+                  <button className="link" disabled={busy} onClick={() => (confirming ? remove(r.id) : setConfirming(true))}>
+                    {confirming ? "Toque de novo para excluir" : "Excluir receita"}
+                  </button>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
         {shown?.length === 0 && <p className="muted empty">Nenhuma receita encontrada.</p>}
         <button className="primary sticky" onClick={() => setCreating(true)}>+ Nova receita</button>
       </div>
@@ -102,7 +104,7 @@ function NewRecipe({ onSaved, onClose }: { onSaved: () => void; onClose: () => v
   return (
     <>
       <Header title="Nova receita" subtitle={`${computed} kcal por porção`} />
-      <form className="content" onSubmit={add}>
+      <form className="content narrow" onSubmit={add}>
         <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Ex.: Panqueca de maçã" /></label>
         <label>Categoria
           <select value={category} onChange={(e) => setCategory(e.target.value as RecipeCategory)}>
