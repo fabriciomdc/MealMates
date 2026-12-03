@@ -1,0 +1,2 @@
+# copie para .dev.vars (só para desenvolvimento local)
+DEV_BYPASS_AUTH=true

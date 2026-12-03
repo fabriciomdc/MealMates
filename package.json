@@ -1,0 +1,15 @@
+{
+  "name": "mealmates",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "node --experimental-strip-types --test packages/shared/src/calc.test.ts",
+    "db:migrate:local": "pnpm --filter @mealmates/api db:migrate:local",
+    "db:migrate": "pnpm --filter @mealmates/api db:migrate",
+    "deploy": "pnpm build && pnpm --filter @mealmates/api run deploy"
+  },
+  "devDependencies": { "turbo": "^2.3.0", "typescript": "^5.7.0" }
+}
