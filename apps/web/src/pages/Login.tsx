@@ -1,3 +1,4 @@
+import { Button, Text } from "@mantine/core";
 import type { AuthConfig } from "@mealmates/shared";
 import { useEffect, useRef } from "react";
 import { api, useApi, useSave } from "../api.ts";
@@ -42,17 +43,17 @@ export function Login({ onDone }: { onDone: () => void }) {
   }, [clientId]);
 
   return (
-    <main className="login">
+    <main className="flex h-dvh flex-col items-center justify-center gap-4.5 overflow-y-auto px-7 py-8 text-center">
       <Logo />
       <p>Bem-vindo! Entre para ver o seu diário</p>
       <ErrorNote message={config.error} onRetry={config.reload} />
       <ErrorNote message={error} />
-      <div ref={button} className="google" />
-      {config.data && !clientId && <p className="muted">O login com Google ainda não foi configurado.</p>}
+      <div ref={button} className="min-h-11 [color-scheme:light]" />
+      {config.data && !clientId && <Text size="13px" c="dimmed">O login com Google ainda não foi configurado.</Text>}
       {config.data?.devLogin && (
-        <button className="secondary" disabled={busy} onClick={() => enter("/auth/dev", {})}>Entrar em modo de desenvolvimento</button>
+        <Button variant="default" className="flex-none" disabled={busy} onClick={() => enter("/auth/dev", {})}>Entrar em modo de desenvolvimento</Button>
       )}
-      <small>Acesso só para contas convidadas</small>
+      <Text size="13px" c="dimmed">Acesso só para contas convidadas</Text>
     </main>
   );
 }

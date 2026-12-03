@@ -1,12 +1,13 @@
+import { Button, NativeSelect, Paper, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
 import {
   currentMeal, MEAL_LABELS, MEALS, MONTH_PLAN, planPosition, sumKcal, toDateKey,
   type Entry, type Meal, type PlanItem, type Profile, type Recipe,
 } from "@mealmates/shared";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { api, useApi, useSave } from "../api.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { SwapSheet } from "../components/SwapSheet.tsx";
-import { ErrorNote, Header, Icon } from "../components/ui.tsx";
+import { Content, ErrorNote, Header, Icon, Loading, RoundButton } from "../components/ui.tsx";
 import { useDaySwaps } from "../storage.ts";
 
 const RING = 2 * Math.PI * 50;
@@ -41,13 +42,13 @@ export function Today({ profile }: { profile: Profile }) {
       <Header title="Hoje" subtitle={now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}>
         <Avatar id={profile.avatar} size={56} />
       </Header>
-      <div className="content">
+      <Content>
         <ErrorNote message={entries.error} onRetry={entries.reload} />
         <ErrorNote message={error} />
-        {!entries.data ? !entries.error && <p role="status">Carregando…</p> : (
-          <div className="board">
-            <section className="card ring">
-              <svg width="104" height="104" viewBox="0 0 120 120" aria-hidden="true">
+        {!entries.data ? !entries.error && <Loading /> : (
+          <div className="flex flex-col gap-2.5 desk:grid desk:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] desk:items-start desk:gap-4">
+            <Paper component="section" radius={22} className="flex items-center gap-4.5 px-4.5 py-3.5 desk:sticky desk:top-4">
+              <svg className="flex-none" width="104" height="104" viewBox="0 0 120 120" aria-hidden="true">
                 <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" strokeWidth="14" />
                 {total > 0 && (
                   <circle cx="60" cy="60" r="50" fill="none" stroke="var(--prim)" strokeWidth="14" strokeLinecap="round"
@@ -55,52 +56,49 @@ export function Today({ profile }: { profile: Profile }) {
                 )}
               </svg>
               <div>
-                <span className="muted">{left >= 0 ? "Ainda restam" : "Passou da meta em"}</span>
-                <p><strong className="big">{kcalText(Math.abs(left))}</strong> kcal</p>
-                <span className="muted">{kcalText(total)} de {kcalText(profile.dailyGoal)} consumidas</span>
+                <Text size="13px" c="dimmed">{left >= 0 ? "Ainda restam" : "Passou da meta em"}</Text>
+                <p><strong className="font-display text-[34px] text-accent">{kcalText(Math.abs(left))}</strong> kcal</p>
+                <Text size="13px" c="dimmed">{kcalText(total)} de {kcalText(profile.dailyGoal)} consumidas</Text>
               </div>
-            </section>
+            </Paper>
 
-            <div className="list">
+            <div className="flex flex-col gap-2.5">
               {MEALS.map((meal) => {
                 if (done.has(meal)) {
                   return list.filter((e) => e.meal === meal).map((e) => (
-                    <div key={e.id} className="card row">
-                      <span className="mark on" role="img" aria-label="feito"><Icon name="check" size={16} /></span>
-                      <div className="grow"><small>{MEAL_LABELS[meal]}</small><strong>{e.name}</strong></div>
-                      <span className="kcal">{e.kcal} kcal</span>
-                      <button className="plain" disabled={busy} onClick={() => remove(e.id)} aria-label={`Remover ${e.name}`}><Icon name="close" size={18} /></button>
-                    </div>
+                    <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done>
+                      <RoundButton plain icon="close" label={`Remover ${e.name}`} disabled={busy} onClick={() => remove(e.id)} />
+                    </MealRow>
                   ));
                 }
                 const item = suggestion(meal);
                 if (meal !== highlight) {
                   return (
-                    <div key={meal} className="card row">
-                      <span className="mark" />
-                      <div className="grow"><small>{MEAL_LABELS[meal]}</small><strong>{item.name}</strong></div>
-                      <span className="kcal">{item.kcal} kcal</span>
-                      <button className="plain" disabled={busy} onClick={() => eat(item)} aria-label={`Comi ${item.name}`}><Icon name="plus" size={18} /></button>
-                    </div>
+                    <MealRow key={meal} meal={meal} name={item.name} kcal={item.kcal}>
+                      <RoundButton plain icon="plus" label={`Comi ${item.name}`} disabled={busy} onClick={() => eat(item)} />
+                    </MealRow>
                   );
                 }
                 return (
-                  <div key={meal} className="card highlight">
-                    <div className="row">
-                      <div className="grow"><small>{MEAL_LABELS[meal]} · agora</small><strong>{item.name}</strong></div>
-                      <span className="kcal">{item.kcal} kcal</span>
+                  <Paper key={meal} className="flex flex-col gap-2.5 !border-2 !border-prim !bg-soft px-3.5 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <Text size="13px" c="dimmed">{MEAL_LABELS[meal]} · agora</Text>
+                        <Text size="sm" fw={700}>{item.name}</Text>
+                      </div>
+                      <Text size="13px" fw={700} c="var(--accent)">{item.kcal} kcal</Text>
                     </div>
-                    <div className="pair">
-                      <button className="primary" disabled={busy} onClick={() => eat(item)}>Comi isso</button>
-                      <button className="secondary" onClick={() => setSwapping(meal)}>Trocar</button>
+                    <div className="grid grid-cols-[2fr_1fr] gap-2">
+                      <Button disabled={busy} onClick={() => eat(item)}>Comi isso</Button>
+                      <Button variant="default" onClick={() => setSwapping(meal)}>Trocar</Button>
                     </div>
-                  </div>
+                  </Paper>
                 );
               })}
 
               {other
                 ? <OtherFood date={date} initialMeal={highlight ?? "lanche"} onClose={() => setOther(false)} onSaved={() => { setOther(false); entries.reload(); }} />
-                : <button className="secondary" onClick={() => setOther(true)}>+ Comi outra coisa</button>}
+                : <Button variant="default" className="flex-none" onClick={() => setOther(true)}>+ Comi outra coisa</Button>}
             </div>
           </div>
         )}
@@ -108,8 +106,24 @@ export function Today({ profile }: { profile: Profile }) {
           <SwapSheet meal={swapping} current={suggestion(swapping).name} onClose={() => setSwapping(undefined)}
             onPick={(item) => { setSwaps({ ...swaps, [swapping]: item }); setSwapping(undefined); }} />
         )}
-      </div>
+      </Content>
     </>
+  );
+}
+
+function MealRow({ meal, name, kcal, done, children }: { meal: Meal; name: string; kcal: number; done?: boolean; children: ReactNode }) {
+  return (
+    <Paper className="flex items-center gap-2.5 px-3.5 py-3">
+      <ThemeIcon size={28} radius="xl" variant={done ? "filled" : "outline"} role={done ? "img" : undefined} aria-label={done ? "feito" : undefined}>
+        {done && <Icon name="check" size={16} />}
+      </ThemeIcon>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Text size="13px" c="dimmed">{MEAL_LABELS[meal]}</Text>
+        <Text size="sm" fw={700}>{name}</Text>
+      </div>
+      <Text size="13px" fw={700} c="var(--accent)" className="whitespace-nowrap">{kcal} kcal</Text>
+      {children}
+    </Paper>
   );
 }
 
@@ -138,25 +152,17 @@ function OtherFood({ date, initialMeal, onSaved, onClose }: { date: string; init
   }
 
   return (
-    <form className="card" onSubmit={add} ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
-      <h2>Comi outra coisa</h2>
-      <label>Refeição
-        <select value={meal} onChange={(e) => setMeal(e.target.value as Meal)}>
-          {MEALS.map((m) => <option key={m} value={m}>{MEAL_LABELS[m]}</option>)}
-        </select>
-      </label>
-      <label>Receita
-        <select value={recipeId} onChange={(e) => pick(e.target.value, portions)}>
-          <option value="">Nenhuma, vou digitar</option>
-          {recipes.data?.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.kcalPerServing} kcal</option>)}
-        </select>
-      </label>
-      {recipeId && <label>Porções<input type="number" inputMode="decimal" min="0.5" step="0.5" value={portions} onChange={(e) => pick(recipeId, e.target.value)} /></label>}
-      <label>O que você comeu<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label>
-      <label>Calorias<input type="number" inputMode="numeric" min="0" max="10000" step="1" value={kcal} onChange={(e) => setKcal(e.target.value)} required /></label>
+    <Paper component="form" className="flex flex-col gap-2.5 px-3.5 py-3" onSubmit={add} ref={(el: HTMLFormElement | null) => el?.scrollIntoView({ block: "nearest" })}>
+      <Title order={2} fz={16}>Comi outra coisa</Title>
+      <NativeSelect label="Refeição" value={meal} onChange={(e) => setMeal(e.target.value as Meal)} data={MEALS.map((m) => ({ value: m, label: MEAL_LABELS[m] }))} />
+      <NativeSelect label="Receita" value={recipeId} onChange={(e) => pick(e.target.value, portions)}
+        data={[{ value: "", label: "Nenhuma, vou digitar" }, ...(recipes.data ?? []).map((r) => ({ value: String(r.id), label: `${r.name} · ${r.kcalPerServing} kcal` }))]} />
+      {recipeId && <TextInput label="Porções" type="number" inputMode="decimal" min="0.5" step="0.5" value={portions} onChange={(e) => pick(recipeId, e.target.value)} />}
+      <TextInput label="O que você comeu" value={name} onChange={(e) => setName(e.target.value)} required withAsterisk={false} maxLength={120} />
+      <TextInput label="Calorias" type="number" inputMode="numeric" min="0" max="10000" step="1" value={kcal} onChange={(e) => setKcal(e.target.value)} required withAsterisk={false} />
       <ErrorNote message={error || recipes.error} />
-      <button className="primary" disabled={busy}>Adicionar</button>
-      <button type="button" className="secondary" onClick={onClose}>Cancelar</button>
-    </form>
+      <Button type="submit" className="flex-none" disabled={busy}>Adicionar</Button>
+      <Button variant="default" className="flex-none" onClick={onClose}>Cancelar</Button>
+    </Paper>
   );
 }

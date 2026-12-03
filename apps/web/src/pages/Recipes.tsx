@@ -1,7 +1,8 @@
+import { Button, NativeSelect, Paper, Text, Textarea, TextInput, UnstyledButton } from "@mantine/core";
 import { kcalPerServing, mealAt, MEAL_LABELS, RECIPE_CATEGORIES, toDateKey, type Recipe, type RecipeCategory } from "@mealmates/shared";
 import { useState, type FormEvent } from "react";
 import { api, useApi, useSave } from "../api.ts";
-import { ErrorNote, Header, Icon } from "../components/ui.tsx";
+import { Choices, Content, ErrorNote, Header, Loading, RoundButton, Rows } from "../components/ui.tsx";
 
 const FILTERS = ["Todas", ...RECIPE_CATEGORIES] as const;
 const plain = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -36,42 +37,38 @@ export function Recipes() {
   return (
     <>
       <Header title="Receitas" subtitle="Calorias estimadas por porção" />
-      <div className="content">
-        <input aria-label="Buscar receita" type="search" placeholder="Buscar receita" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="grid categories">
-          {FILTERS.map((f) => <button key={f} className="chip" aria-pressed={f === filter} onClick={() => setFilter(f)}>{f}</button>)}
-        </div>
+      <Content>
+        <TextInput aria-label="Buscar receita" type="search" placeholder="Buscar receita" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Choices cols={3} value={filter} onChange={setFilter} options={FILTERS.map((f) => [f, f] as const)} />
         <ErrorNote message={recipes.error} onRetry={recipes.reload} />
         <ErrorNote message={error} />
-        <p className="notice" role="status">{added?.message}</p>
-        <div className="list cards">
-          {!shown ? !recipes.error && <p role="status">Carregando…</p> : shown.map((r) => (
-            <div key={r.id} className="card">
-              <div className="row">
-                <button className="grow text" aria-expanded={open === r.id} onClick={() => { setOpen(open === r.id ? undefined : r.id); setConfirming(false); }}>
-                  <strong>{r.name}</strong>
-                  <small>{r.kcalPerServing} kcal · rende {r.servings}</small>
-                </button>
-                <button className="round" disabled={busy} aria-label={`Anotar 1 porção de ${r.name} hoje`} onClick={() => eat(r)}>
-                  <Icon name={added?.id === r.id ? "check" : "plus"} size={20} />
-                </button>
+        {added && <Text role="status" size="13px" c="var(--accent)" ta="center">{added.message}</Text>}
+        <div className="grid items-start gap-2.5 desk:grid-cols-2">
+          {!shown ? !recipes.error && <Loading /> : shown.map((r) => (
+            <Paper key={r.id} className="flex flex-col gap-2.5 px-3.5 py-3">
+              <div className="flex items-center gap-2.5">
+                <UnstyledButton className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5" aria-expanded={open === r.id} onClick={() => { setOpen(open === r.id ? undefined : r.id); setConfirming(false); }}>
+                  <Text size="sm" fw={700}>{r.name}</Text>
+                  <Text size="13px" c="dimmed">{r.kcalPerServing} kcal · rende {r.servings}</Text>
+                </UnstyledButton>
+                <RoundButton disabled={busy} label={`Anotar 1 porção de ${r.name} hoje`} icon={added?.id === r.id ? "check" : "plus"} onClick={() => eat(r)} />
               </div>
               {open === r.id && (
                 <>
                   {r.ingredients.length > 0
-                    ? <ul>{r.ingredients.map((i, n) => <li key={n}><span>{i.name}</span><span>{i.kcal} kcal</span></li>)}</ul>
-                    : <small>Sem ingredientes cadastrados.</small>}
-                  <button className="link" disabled={busy} onClick={() => (confirming ? remove(r.id) : setConfirming(true))}>
+                    ? <Rows rows={r.ingredients.map((i) => [i.name, `${i.kcal} kcal`])} />
+                    : <Text size="13px" c="dimmed">Sem ingredientes cadastrados.</Text>}
+                  <Button variant="transparent" c="var(--accent)" td="underline" disabled={busy} onClick={() => (confirming ? remove(r.id) : setConfirming(true))}>
                     {confirming ? "Toque de novo para excluir" : "Excluir receita"}
-                  </button>
+                  </Button>
                 </>
               )}
-            </div>
+            </Paper>
           ))}
         </div>
-        {shown?.length === 0 && <p className="muted empty">Nenhuma receita encontrada.</p>}
-        <button className="primary sticky" onClick={() => setCreating(true)}>+ Nova receita</button>
-      </div>
+        {shown?.length === 0 && <Text c="dimmed" ta="center" p="lg">Nenhuma receita encontrada.</Text>}
+        <Button className="sticky bottom-2.5 mt-auto flex-none desk:w-full desk:max-w-90 desk:self-center" onClick={() => setCreating(true)}>+ Nova receita</Button>
+      </Content>
     </>
   );
 }
@@ -104,22 +101,18 @@ function NewRecipe({ onSaved, onClose }: { onSaved: () => void; onClose: () => v
   return (
     <>
       <Header title="Nova receita" subtitle={`${computed} kcal por porção`} />
-      <form className="content narrow" onSubmit={add}>
-        <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Ex.: Panqueca de maçã" /></label>
-        <label>Categoria
-          <select value={category} onChange={(e) => setCategory(e.target.value as RecipeCategory)}>
-            {RECIPE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>Rende quantas porções<input type="number" inputMode="numeric" min="1" max="100" value={servings} onChange={(e) => setServings(e.target.value)} required /></label>
-        <label>Ingredientes, um por linha
-          <textarea rows={5} value={lines} onChange={(e) => setLines(e.target.value)} placeholder={"frango; 600\nrequeijão; 200"} />
-        </label>
-        <label>Ou calorias por porção<input type="number" inputMode="numeric" min="0" max="10000" value={manual} onChange={(e) => setManual(e.target.value)} /></label>
-        <ErrorNote message={invalid ? "Escreva cada ingrediente como “nome; calorias” ou informe as calorias por porção." : error} />
-        <button className="primary" disabled={busy}>Salvar receita</button>
-        <button type="button" className="secondary" onClick={onClose}>Cancelar</button>
-      </form>
+      <Content narrow>
+        <form className="flex flex-col gap-2.5" onSubmit={add}>
+          <TextInput label="Nome" value={name} onChange={(e) => setName(e.target.value)} required withAsterisk={false} maxLength={120} placeholder="Ex.: Panqueca de maçã" />
+          <NativeSelect label="Categoria" value={category} onChange={(e) => setCategory(e.target.value as RecipeCategory)} data={[...RECIPE_CATEGORIES]} />
+          <TextInput label="Rende quantas porções" type="number" inputMode="numeric" min="1" max="100" value={servings} onChange={(e) => setServings(e.target.value)} required withAsterisk={false} />
+          <Textarea label="Ingredientes, um por linha" rows={5} value={lines} onChange={(e) => setLines(e.target.value)} placeholder={"frango; 600\nrequeijão; 200"} />
+          <TextInput label="Ou calorias por porção" type="number" inputMode="numeric" min="0" max="10000" value={manual} onChange={(e) => setManual(e.target.value)} />
+          <ErrorNote message={invalid ? "Escreva cada ingrediente como “nome; calorias” ou informe as calorias por porção." : error} />
+          <Button type="submit" className="flex-none" disabled={busy}>Salvar receita</Button>
+          <Button variant="default" className="flex-none" onClick={onClose}>Cancelar</Button>
+        </form>
+      </Content>
     </>
   );
 }
