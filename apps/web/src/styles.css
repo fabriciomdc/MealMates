@@ -48,6 +48,7 @@
 }
 
 @layer components {
+  .mantine-Button-root:is(:disabled, [data-disabled]) { background: var(--button-bg); color: var(--button-color); border: var(--button-bd); opacity: .7; }
   .mantine-Button-root[data-variant="default"] { border: 1px solid var(--prim); }
   .avatar { display: block; flex: none; overflow: hidden; border-radius: 50%; background: #2a2e68; border: 3px solid #8ea2ff; }
   .avatar svg { width: 100%; height: 100%; display: block; }

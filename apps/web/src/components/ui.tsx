@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Button, SimpleGrid, Text, Title, type SimpleGridProps } from "@mantine/core";
+import { ActionIcon, Alert, Button, Modal, SimpleGrid, Text, Title, type SimpleGridProps } from "@mantine/core";
 import type { ReactNode } from "react";
 
 const PATHS = {
@@ -24,21 +24,24 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   );
 }
 
-export function Header({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
+type HeaderProps = { title: string; subtitle?: string; children?: ReactNode; action?: ReactNode };
+
+export function Header({ title, subtitle, children, action }: HeaderProps) {
   return (
-    <header className="mx-auto flex w-full items-center gap-3 rounded-b-[28px] bg-header px-4 pt-[calc(18px+env(safe-area-inset-top))] pb-[18px] text-white desk:mt-6 desk:max-w-[960px] desk:rounded-3xl desk:px-6">
+    <header className="flex w-full flex-wrap items-center gap-3 rounded-b-[28px] bg-header px-4 pt-[calc(18px+env(safe-area-inset-top))] pb-[18px] text-white desk:mx-5 desk:mt-4 desk:w-auto desk:justify-between desk:rounded-3xl desk:px-6 desk:py-[18px]">
       {children}
-      <div>
-        <Title order={1} fz={22} lh={1.2}>{title}</Title>
-        {subtitle && <span className="text-[13px]">{subtitle}</span>}
+      <div className="desk:mr-auto">
+        <Title order={1} className="!text-[22px] !leading-tight desk:!text-[28px]">{title}</Title>
+        {subtitle && <span className="text-[13px] desk:text-sm">{subtitle}</span>}
       </div>
+      {action}
     </header>
   );
 }
 
 export function Content({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
   return (
-    <div className={`mx-auto flex w-full flex-auto shrink-0 flex-col gap-2.5 px-4 pt-3 pb-4 desk:px-6 desk:py-4 ${narrow ? "desk:max-w-[608px]" : "desk:max-w-[1008px]"}`}>
+    <div className={`mx-auto flex w-full flex-auto shrink-0 flex-col gap-2.5 px-4 pt-3 pb-4 desk:gap-3.5 desk:px-5 desk:pt-4 desk:pb-5 ${narrow ? "desk:max-w-[608px]" : ""}`}>
       {children}
     </div>
   );
@@ -98,5 +101,23 @@ export function Rows({ rows }: { rows: [string, string][] }) {
         <li key={index} className="flex justify-between gap-3 border-t border-line py-2 text-sm"><span>{label}</span><span>{value}</span></li>
       ))}
     </ul>
+  );
+}
+
+export function FormModal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Modal opened onClose={onClose} title={title} size={480} radius={22} closeButtonProps={{ "aria-label": "Fechar", size: 44, radius: "xl" }}
+      styles={{ content: { background: "var(--card)" }, header: { background: "var(--card)" }, title: { fontWeight: 700, fontSize: 18 } }}>
+      {children}
+    </Modal>
+  );
+}
+
+export function FormActions({ label, busy, onCancel }: { label: string; busy: boolean; onCancel?: () => void }) {
+  return (
+    <div className="flex flex-col gap-2.5 desk:flex-row-reverse">
+      <Button type="submit" className="flex-none desk:self-start" disabled={busy}>{label}</Button>
+      {onCancel && <Button variant="default" className="flex-none" onClick={onCancel}>Cancelar</Button>}
+    </div>
   );
 }

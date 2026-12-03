@@ -2,6 +2,8 @@ import { Loader, MantineProvider, UnstyledButton } from "@mantine/core";
 import type { Profile } from "@mealmates/shared";
 import { useEffect, useState } from "react";
 import { api, SIGNED_OUT, useApi } from "./api.ts";
+import { Avatar } from "./components/Avatar.tsx";
+import { LogoMark } from "./components/Logo.tsx";
 import { ErrorNote, Icon } from "./components/ui.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Plan } from "./pages/Plan.tsx";
@@ -65,7 +67,11 @@ function Home(props: HomeProps) {
         {tab === "Receitas" && <Recipes />}
         {tab === "Perfil" && <ProfilePage profile={profile} onSaved={reload} {...props} />}
       </main>
-      <nav className="flex gap-1 border-t border-line bg-card px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] desk:-order-1 desk:w-58 desk:flex-none desk:flex-col desk:border-t-0 desk:border-r desk:px-3 desk:py-6">
+      <nav className="flex gap-1 border-t border-line bg-card px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] desk:-order-1 desk:w-58 desk:flex-none desk:flex-col desk:overflow-y-auto desk:border-t-0 desk:border-r desk:px-3.5 desk:py-[22px]">
+        <div className="hidden items-center gap-2.5 px-1.5 pb-3.5 desk:flex">
+          <LogoMark width={44} />
+          <span className="font-display text-2xl font-bold"><span className="text-[var(--word1)]">meal</span><span className="text-[var(--word2)]">mates</span></span>
+        </div>
         {TABS.map((t) => (
           <UnstyledButton
             key={t}
@@ -77,6 +83,13 @@ function Home(props: HomeProps) {
             {t}
           </UnstyledButton>
         ))}
+        <UnstyledButton onClick={() => setTab("Perfil")} aria-label="Abrir meu perfil" className="mt-auto hidden items-center gap-2.5 rounded-[18px] border border-line p-2.5 desk:flex">
+          <Avatar id={profile.avatar} size={44} />
+          <span className="flex min-w-0 flex-col">
+            <strong className="truncate text-sm">{profile.name}</strong>
+            <span className="truncate text-xs text-muted">{profile.email}</span>
+          </span>
+        </UnstyledButton>
       </nav>
     </div>
   );
