@@ -6,7 +6,7 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "node --experimental-strip-types --test packages/shared/src/calc.test.ts",
+    "test": "node --experimental-strip-types --test packages/shared/src/calc.test.ts packages/shared/src/today.test.ts",
     "db:migrate:local": "pnpm --filter @mealmates/api db:migrate:local",
     "db:migrate": "pnpm --filter @mealmates/api db:migrate",
     "deploy": "pnpm build && pnpm --filter @mealmates/api run deploy"

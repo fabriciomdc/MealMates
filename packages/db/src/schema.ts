@@ -4,11 +4,18 @@ export const profiles = sqliteTable("profiles", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   dailyGoal: integer("daily_goal").notNull().default(1800),
-});
+  email: text("email").notNull(),
+  age: integer("age"),
+  heightCm: integer("height_cm"),
+  targetKg: real("target_kg"),
+  activity: text("activity", { enum: ["sedentario", "leve", "moderado"] }),
+  avatar: text("avatar", { enum: ["ele", "ela"] }).notNull().default("ele"),
+}, (t) => [uniqueIndex("profiles_email").on(t.email)]);
 
 export const recipes = sqliteTable("recipes", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
+  category: text("category", { enum: ["Pratos", "Lanches", "Patês", "Molhos", "Doces"] }).notNull().default("Pratos"),
   servings: integer("servings").notNull(),
   ingredients: text("ingredients", { mode: "json" }).$type<{ name: string; kcal: number }[]>().notNull(),
   kcalPerServing: integer("kcal_per_serving").notNull(),

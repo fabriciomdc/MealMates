@@ -1,15 +1,23 @@
 import { z } from "zod";
 import { MEALS } from "./plan.ts";
 
+export const RECIPE_CATEGORIES = ["Pratos", "Lanches", "Patês", "Molhos", "Doces"] as const;
+export const ACTIVITIES = ["sedentario", "leve", "moderado"] as const;
+export const AVATARS = ["ele", "ela"] as const;
+export type RecipeCategory = (typeof RECIPE_CATEGORIES)[number];
+export type Activity = (typeof ACTIVITIES)[number];
+export type AvatarId = (typeof AVATARS)[number];
+
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const kcal = z.number().int().min(0).max(10000);
 const name = z.string().trim().min(1).max(120);
 
-export const entryInput = z.object({ profileId: z.number().int().positive(), date, meal: z.enum(MEALS), name, kcal });
+export const entryInput = z.object({ date, meal: z.enum(MEALS), name, kcal });
 
 export const recipeInput = z
   .object({
     name,
+    category: z.enum(RECIPE_CATEGORIES),
     servings: z.number().int().min(1).max(100),
     ingredients: z.array(z.object({ name, kcal })).max(60),
     kcalPerServing: kcal.optional(),
@@ -18,7 +26,15 @@ export const recipeInput = z
     message: "Informe os ingredientes ou as calorias por porção",
   });
 
-export const profileInput = z.object({ name, dailyGoal: z.number().int().min(1200).max(6000) });
+export const profileInput = z.object({
+  name,
+  dailyGoal: z.number().int().min(1200).max(6000),
+  age: z.number().int().min(14).max(110).nullable(),
+  heightCm: z.number().int().min(100).max(250).nullable(),
+  targetKg: z.number().min(30).max(400).nullable(),
+  activity: z.enum(ACTIVITIES).nullable(),
+  avatar: z.enum(AVATARS),
+});
 
 export const weightInput = z.object({ date, kg: z.number().min(30).max(400) });
 
@@ -27,8 +43,16 @@ export type RecipeInput = z.infer<typeof recipeInput>;
 export type ProfileInput = z.infer<typeof profileInput>;
 export type WeightInput = z.infer<typeof weightInput>;
 
-export type Profile = ProfileInput & { id: number };
-export type Entry = EntryInput & { id: number };
-export type Recipe = { id: number; name: string; servings: number; ingredients: { name: string; kcal: number }[]; kcalPerServing: number };
+export type Profile = ProfileInput & { id: number; email: string };
+export type Entry = EntryInput & { id: number; profileId: number };
+export type Recipe = {
+  id: number;
+  name: string;
+  category: RecipeCategory;
+  servings: number;
+  ingredients: { name: string; kcal: number }[];
+  kcalPerServing: number;
+};
 export type Weight = WeightInput & { id: number; profileId: number };
 export type DayTotal = { date: string; kcal: number };
+export type AuthConfig = { googleClientId: string; devLogin: boolean };

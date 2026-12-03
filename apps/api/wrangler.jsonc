@@ -18,6 +18,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  // preencha depois de criar a aplicação no Cloudflare Access
-  "vars": { "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" }
+  // ID do cliente OAuth do Google (não é segredo). ALLOWED_EMAILS e SESSION_SECRET vão como secrets
+  "vars": { "GOOGLE_CLIENT_ID": "" }
 }
