@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MEALS, MONTH_PLAN } from "./plan.ts";
-import { currentMeal, hasAlternative, nextAlternative, planPosition } from "./today.ts";
+import { MEALS } from "./plan.ts";
+import { currentMeal, planOptions, planPosition } from "./today.ts";
 
 test("posição no plano começa na segunda e repete após 4 semanas", () => {
   assert.deepEqual(planPosition(new Date(2026, 11, 3)), { week: 0, day: 3 });
   assert.deepEqual(planPosition(new Date(2026, 11, 29)), { week: 0, day: 1 });
 });
 
-test("trocar mantém a refeição e muda o prato", () => {
-  for (const item of MONTH_PLAN[0]![0]!) {
-    const other = nextAlternative(item);
-    assert.equal(other.meal, item.meal);
-    if (hasAlternative(item.meal)) assert.notEqual(other.name, item.name);
-    else assert.equal(other.name, item.name);
+test("opções do plano são da própria refeição e sem repetição", () => {
+  for (const meal of MEALS) {
+    const options = planOptions(meal);
+    assert.ok(options.length > 0 && options.every((item) => item.meal === meal));
+    assert.equal(new Set(options.map((item) => item.name)).size, options.length);
   }
 });
 

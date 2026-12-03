@@ -1,10 +1,11 @@
 import {
-  currentMeal, hasAlternative, MEAL_LABELS, MEALS, MONTH_PLAN, nextAlternative, planPosition, sumKcal, toDateKey,
+  currentMeal, MEAL_LABELS, MEALS, MONTH_PLAN, planPosition, sumKcal, toDateKey,
   type Entry, type Meal, type PlanItem, type Profile, type Recipe,
 } from "@mealmates/shared";
 import { useState, type FormEvent } from "react";
 import { api, useApi, useSave } from "../api.ts";
 import { Avatar } from "../components/Avatar.tsx";
+import { SwapSheet } from "../components/SwapSheet.tsx";
 import { ErrorNote, Header, Icon } from "../components/ui.tsx";
 import { useDaySwaps } from "../storage.ts";
 
@@ -18,6 +19,7 @@ export function Today({ profile }: { profile: Profile }) {
   const [swaps, setSwaps] = useDaySwaps(date);
   const { save, error, busy } = useSave();
   const [other, setOther] = useState(false);
+  const [swapping, setSwapping] = useState<Meal>();
 
   const list = entries.data ?? [];
   const total = sumKcal(list);
@@ -71,7 +73,6 @@ export function Today({ profile }: { profile: Profile }) {
                 ));
               }
               const item = suggestion(meal);
-              const swap = () => setSwaps({ ...swaps, [meal]: nextAlternative(item) });
               if (meal !== highlight) {
                 return (
                   <div key={meal} className="card row">
@@ -88,9 +89,9 @@ export function Today({ profile }: { profile: Profile }) {
                     <div className="grow"><small>{MEAL_LABELS[meal]} · agora</small><strong>{item.name}</strong></div>
                     <span className="kcal">{item.kcal} kcal</span>
                   </div>
-                  <div className={hasAlternative(meal) ? "pair" : "stack"}>
+                  <div className="pair">
                     <button className="primary" disabled={busy} onClick={() => eat(item)}>Comi isso</button>
-                    {hasAlternative(meal) && <button className="secondary" onClick={swap}>Trocar</button>}
+                    <button className="secondary" onClick={() => setSwapping(meal)}>Trocar</button>
                   </div>
                 </div>
               );
@@ -100,6 +101,10 @@ export function Today({ profile }: { profile: Profile }) {
               ? <OtherFood date={date} initialMeal={highlight ?? "lanche"} onClose={() => setOther(false)} onSaved={() => { setOther(false); entries.reload(); }} />
               : <button className="secondary" onClick={() => setOther(true)}>+ Comi outra coisa</button>}
           </>
+        )}
+        {swapping && (
+          <SwapSheet meal={swapping} current={suggestion(swapping).name} onClose={() => setSwapping(undefined)}
+            onPick={(item) => { setSwaps({ ...swaps, [swapping]: item }); setSwapping(undefined); }} />
         )}
       </div>
     </>

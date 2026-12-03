@@ -1,5 +1,6 @@
-import { hasAlternative, MEAL_LABELS, MONTH_PLAN, nextAlternative, planPosition, sumKcal, toDateKey } from "@mealmates/shared";
+import { MEAL_LABELS, MONTH_PLAN, planPosition, sumKcal, toDateKey, type Meal } from "@mealmates/shared";
 import { useState } from "react";
+import { SwapSheet } from "../components/SwapSheet.tsx";
 import { Header, Icon } from "../components/ui.tsx";
 import { useDaySwaps, usePlanSwaps } from "../storage.ts";
 
@@ -12,6 +13,7 @@ export function Plan({ goal }: { goal: number }) {
   const [swaps, setSwaps] = usePlanSwaps(week, day);
   const [today, setToday] = useDaySwaps(toDateKey(now));
   const items = MONTH_PLAN[week]![day]!.map((i) => swaps[i.meal] ?? i);
+  const [swapping, setSwapping] = useState<Meal>();
   const used = items.every((i) => today[i.meal]?.name === i.name);
 
   return (
@@ -31,16 +33,18 @@ export function Plan({ goal }: { goal: number }) {
         {items.map((item) => (
           <div key={item.meal} className="card row">
             <div className="grow"><small>{MEAL_LABELS[item.meal]} · {item.kcal} kcal</small><strong>{item.name}</strong></div>
-            {hasAlternative(item.meal) && (
-              <button className="round" aria-label={`Trocar ${MEAL_LABELS[item.meal]}`} onClick={() => setSwaps({ ...swaps, [item.meal]: nextAlternative(item) })}>
-                <Icon name="swap" size={20} />
-              </button>
-            )}
+            <button className="round" aria-label={`Trocar ${MEAL_LABELS[item.meal]}`} onClick={() => setSwapping(item.meal)}>
+              <Icon name="swap" size={20} />
+            </button>
           </div>
         ))}
         <button className="primary" disabled={used} onClick={() => setToday(Object.fromEntries(items.map((i) => [i.meal, i])))}>
           {used ? "Cardápio de hoje definido" : "Usar este cardápio hoje"}
         </button>
+        {swapping && (
+          <SwapSheet meal={swapping} current={items.find((i) => i.meal === swapping)!.name} onClose={() => setSwapping(undefined)}
+            onPick={(item) => { setSwaps({ ...swaps, [swapping]: item }); setSwapping(undefined); }} />
+        )}
       </div>
     </>
   );

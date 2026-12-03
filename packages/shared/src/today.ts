@@ -5,7 +5,8 @@ export function planPosition(date: Date): { week: number; day: number } {
   return { week: Math.floor((date.getDate() - 1) / 7) % MONTH_PLAN.length, day: (date.getDay() + 6) % 7 };
 }
 
-function optionsFor(meal: Meal): PlanItem[] {
+/** Pratos diferentes que o plano de 4 semanas oferece para uma refeição. */
+export function planOptions(meal: Meal): PlanItem[] {
   const options = new Map<string, PlanItem>();
   for (const week of MONTH_PLAN) {
     for (const items of week) {
@@ -13,18 +14,6 @@ function optionsFor(meal: Meal): PlanItem[] {
     }
   }
   return [...options.values()];
-}
-
-/** Há outro prato no plano para trocar nesta refeição? */
-export function hasAlternative(meal: Meal): boolean {
-  return optionsFor(meal).length > 1;
-}
-
-/** Próxima opção diferente para a mesma refeição, percorrendo o plano. */
-export function nextAlternative(current: PlanItem): PlanItem {
-  const list = optionsFor(current.meal);
-  const index = list.findIndex((item) => item.name === current.name);
-  return list[(index + 1) % list.length]!;
 }
 
 export function mealAt(hour: number): Meal {
