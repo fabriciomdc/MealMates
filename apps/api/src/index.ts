@@ -4,17 +4,26 @@ import { entryInput, kcalPerServing, profileInput, recipeInput, weightInput } fr
 import { and, asc, between, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
 import { authRoutes, requireSession, sameOrigin, type AppEnv } from "./auth.ts";
+import { assistantRoutes } from "./assistant.ts";
+import { mcpRoutes, oauthRoutes, wellKnown } from "./oauth.ts";
 
 const idParam = zValidator("param", z.object({ id: z.coerce.number().int().positive() }));
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 const app = new Hono<AppEnv>().basePath("/api");
+app.use("*", secureHeaders({ crossOriginEmbedderPolicy: false }));
 app.use("*", sameOrigin);
 app.route("/auth", authRoutes);
+// conector do Claude: tem login próprio (OAuth com Google), não usa o cookie do site
+app.route("/oauth", oauthRoutes);
+app.route("/mcp", mcpRoutes);
 // tudo abaixo exige login; dados pessoais sempre filtrados pelo perfil da sessão
 app.use("*", requireSession);
+
+app.route("/assistant", assistantRoutes);
 
 app.get("/me", async (c) => {
   const [profile] = await drizzle(c.env.DB).select().from(profiles).where(eq(profiles.id, c.get("profileId")));
@@ -93,4 +102,8 @@ app.post("/weights", zValidator("json", weightInput), async (c) => {
   return c.json({ ok: true }, 201);
 });
 
-export default app;
+const worker = new Hono<AppEnv>();
+worker.route("/", wellKnown);
+worker.route("/", app);
+
+export default worker;

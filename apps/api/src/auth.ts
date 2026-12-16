@@ -16,19 +16,43 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 const DEV_EMAIL = "dev@localhost";
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
-function devAllowed(c: Context<AppEnv>): boolean {
+export function devAllowed(c: Context<AppEnv>): boolean {
   const host = new URL(c.req.url).hostname;
   return c.env.DEV_BYPASS_AUTH === "true" && (host === "localhost" || host === "127.0.0.1");
 }
 
-function isInvited(c: Context<AppEnv>, email: string): boolean {
+export function isInvited(c: Context<AppEnv>, email: string): boolean {
   if (email === DEV_EMAIL) return devAllowed(c);
   return (c.env.ALLOWED_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).includes(email);
 }
 
-function sessionKey(c: Context<AppEnv>): Uint8Array | undefined {
+export function sessionKey(c: Context<AppEnv>): Uint8Array | undefined {
   const secret = c.env.SESSION_SECRET;
   return secret && secret.length >= 32 ? new TextEncoder().encode(secret) : undefined;
+}
+
+/** Confere o token do Google e se o e-mail foi convidado. */
+export async function verifyGoogle(
+  c: Context<AppEnv>,
+  credential: string,
+): Promise<{ email: string; name: string } | { error: string; status: 401 | 403 | 500 }> {
+  const audience = c.env.GOOGLE_CLIENT_ID;
+  if (!audience) return { error: "Login não configurado no servidor", status: 500 };
+  let payload;
+  try {
+    ({ payload } = await jwtVerify(credential, googleKeys, {
+      audience,
+      issuer: ["accounts.google.com", "https://accounts.google.com"],
+    }));
+  } catch {
+    return { error: "Não foi possível confirmar sua conta Google", status: 401 };
+  }
+  const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
+  if (!email || payload.email_verified !== true || !isInvited(c, email)) {
+    return { error: "Esta conta não foi convidada", status: 403 };
+  }
+  const name = typeof payload.given_name === "string" ? payload.given_name : email.split("@")[0]!;
+  return { email, name };
 }
 
 /** Cria o perfil no primeiro acesso e grava o cookie de sessão. */
@@ -66,7 +90,9 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
 
   let email: unknown;
   try {
-    email = (await jwtVerify(token, key, { algorithms: ["HS256"] })).payload.email;
+    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
+    if (payload.aud) return denied(); // tokens do conector (com aud) não valem como sessão do site
+    email = payload.email;
   } catch {
     return denied();
   }
@@ -81,23 +107,9 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
 export const authRoutes = new Hono<AppEnv>()
   .get("/config", (c) => c.json({ googleClientId: c.env.GOOGLE_CLIENT_ID ?? "", devLogin: devAllowed(c) }))
   .post("/google", zValidator("json", z.object({ credential: z.string().min(1).max(5000) })), async (c) => {
-    const audience = c.env.GOOGLE_CLIENT_ID;
-    if (!audience) return c.json({ error: "Login não configurado no servidor" }, 500);
-    let payload;
-    try {
-      ({ payload } = await jwtVerify(c.req.valid("json").credential, googleKeys, {
-        audience,
-        issuer: ["accounts.google.com", "https://accounts.google.com"],
-      }));
-    } catch {
-      return c.json({ error: "Não foi possível confirmar sua conta Google" }, 401);
-    }
-    const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
-    if (!email || payload.email_verified !== true || !isInvited(c, email)) {
-      return c.json({ error: "Esta conta não foi convidada" }, 403);
-    }
-    const name = typeof payload.given_name === "string" ? payload.given_name : email.split("@")[0]!;
-    return startSession(c, email, name);
+    const who = await verifyGoogle(c, c.req.valid("json").credential);
+    if ("error" in who) return c.json({ error: who.error }, who.status);
+    return startSession(c, who.email, who.name);
   })
   .post("/dev", (c) => (devAllowed(c) ? startSession(c, DEV_EMAIL, "Dev") : c.json({ error: "Não encontrado" }, 404)))
   .post("/logout", (c) => {

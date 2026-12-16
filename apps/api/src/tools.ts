@@ -1,0 +1,240 @@
+import { entries, profiles, recipes, weights } from "@mealmates/db";
+import {
+  addDays,
+  entryInput,
+  kcalPerServing,
+  MEAL_LABELS,
+  MEALS,
+  MONTH_PLAN,
+  planOptions,
+  planPosition,
+  profileInput,
+  RECIPE_CATEGORIES,
+  recipeInput,
+  sumKcal,
+  weightInput,
+} from "@mealmates/shared";
+import { and, asc, between, desc, eq, like, sql } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { z } from "zod";
+import type { ToolDef } from "./rpc.ts";
+
+export type Ctx = { db: DrizzleD1Database; profileId: number; today: string };
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use AAAA-MM-DD");
+const id = z.number().int().positive();
+const ingredientList = z
+  .array(z.object({ name: z.string().trim().min(1).max(120), kcal: z.number().int().min(0).max(10000) }))
+  .min(1)
+  .max(60);
+const str = { type: "string" } as const;
+const num = { type: "number" } as const;
+const dateProp = { type: "string", description: "Data AAAA-MM-DD" } as const;
+const mealProp = { type: "string", enum: [...MEALS], description: "cafe, almoco, lanche, jantar ou sobremesa" } as const;
+const ingredientsProp = {
+  type: "array",
+  description: "Ingredientes com as calorias totais de cada um (não por 100 g)",
+  items: { type: "object", properties: { name: str, kcal: num }, required: ["name", "kcal"] },
+} as const;
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required });
+
+const dayDate = (d: string) => {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(y!, m! - 1, day!);
+};
+
+async function dayEntries(ctx: Ctx, day: string) {
+  return ctx.db
+    .select({ id: entries.id, meal: entries.meal, name: entries.name, kcal: entries.kcal })
+    .from(entries)
+    .where(and(eq(entries.profileId, ctx.profileId), eq(entries.date, day)))
+    .orderBy(asc(entries.id));
+}
+
+async function getProfile(ctx: Ctx) {
+  const [p] = await ctx.db.select().from(profiles).where(eq(profiles.id, ctx.profileId));
+  if (!p) throw new Error("Perfil não encontrado");
+  return { name: p.name, dailyGoal: p.dailyGoal, age: p.age, heightCm: p.heightCm, targetKg: p.targetKg, activity: p.activity };
+}
+
+export const tools: ToolDef<Ctx>[] = [
+  {
+    name: "get_profile",
+    description: "Dados do perfil de quem está logado: nome, meta diária de calorias, idade, altura, peso-alvo e atividade.",
+    inputSchema: obj({}),
+    annotations: { readOnlyHint: true },
+    run: (_a, ctx) => getProfile(ctx),
+  },
+  {
+    name: "update_profile",
+    description: "Altera dados do perfil (só os campos enviados). Use para ajustar a meta diária de calorias ou o peso-alvo.",
+    inputSchema: obj({
+      name: str,
+      dailyGoal: { type: "integer", description: "Calorias por dia (1200 a 6000)" },
+      age: { type: ["integer", "null"] },
+      heightCm: { type: ["integer", "null"] },
+      targetKg: { type: ["number", "null"] },
+      activity: { type: ["string", "null"], enum: ["sedentario", "leve", "moderado", null] },
+    }),
+    annotations: { idempotentHint: true },
+    run: async (args, ctx) => {
+      const patch = profileInput.omit({ avatar: true }).partial().parse(args);
+      if (Object.keys(patch).length) await ctx.db.update(profiles).set(patch).where(eq(profiles.id, ctx.profileId));
+      return getProfile(ctx);
+    },
+  },
+  {
+    name: "get_day",
+    description: "Refeições registradas em um dia, total de calorias e quanto falta para a meta. Sem data, usa hoje.",
+    inputSchema: obj({ date: dateProp }),
+    annotations: { readOnlyHint: true },
+    run: async (args, ctx) => {
+      const day = z.object({ date: date.optional() }).parse(args).date ?? ctx.today;
+      const items = await dayEntries(ctx, day);
+      const { dailyGoal } = await getProfile(ctx);
+      return { date: day, items, totalKcal: sumKcal(items), dailyGoal, remainingKcal: dailyGoal - sumKcal(items) };
+    },
+  },
+  {
+    name: "add_entry",
+    description: "Registra o que foi comido em uma refeição (nome e calorias estimadas). Use para preencher o dia.",
+    inputSchema: obj({ date: dateProp, meal: mealProp, name: str, kcal: { type: "integer" } }, ["meal", "name", "kcal"]),
+    run: async (args, ctx) => {
+      const input = entryInput.extend({ date: date.optional() }).parse(args);
+      const row = { ...input, date: input.date ?? ctx.today, profileId: ctx.profileId };
+      const [saved] = await ctx.db.insert(entries).values(row).returning({ id: entries.id });
+      return { ok: true, id: saved?.id, ...input, date: row.date };
+    },
+  },
+  {
+    name: "delete_entry",
+    description: "Apaga um registro de refeição pelo id (veja os ids em get_day).",
+    inputSchema: obj({ id: { type: "integer" } }, ["id"]),
+    annotations: { destructiveHint: true },
+    run: async (args, ctx) => {
+      const { id: entryId } = z.object({ id }).parse(args);
+      await ctx.db.delete(entries).where(and(eq(entries.id, entryId), eq(entries.profileId, ctx.profileId)));
+      return { ok: true };
+    },
+  },
+  {
+    name: "get_history",
+    description: "Total de calorias por dia em um período (máximo de 92 dias).",
+    inputSchema: obj({ from: dateProp, to: dateProp }, ["from", "to"]),
+    annotations: { readOnlyHint: true },
+    run: async (args, ctx) => {
+      const q = z.object({ from: date, to: date }).refine((r) => r.from <= r.to && addDays(r.from, 92) >= r.to, "período inválido").parse(args);
+      return ctx.db
+        .select({ date: entries.date, kcal: sql<number>`sum(${entries.kcal})` })
+        .from(entries)
+        .where(and(eq(entries.profileId, ctx.profileId), between(entries.date, q.from, q.to)))
+        .groupBy(entries.date)
+        .orderBy(desc(entries.date));
+    },
+  },
+  {
+    name: "get_weights",
+    description: "Últimos 30 registros de peso (kg), do mais novo para o mais antigo.",
+    inputSchema: obj({}),
+    annotations: { readOnlyHint: true },
+    run: (_a, ctx) =>
+      ctx.db
+        .select({ date: weights.date, kg: weights.kg })
+        .from(weights)
+        .where(eq(weights.profileId, ctx.profileId))
+        .orderBy(desc(weights.date))
+        .limit(30),
+  },
+  {
+    name: "log_weight",
+    description: "Registra o peso do dia (substitui o registro da mesma data).",
+    inputSchema: obj({ date: dateProp, kg: num }, ["kg"]),
+    annotations: { idempotentHint: true },
+    run: async (args, ctx) => {
+      const input = weightInput.extend({ date: date.optional() }).parse(args);
+      const row = { kg: input.kg, date: input.date ?? ctx.today, profileId: ctx.profileId };
+      await ctx.db.insert(weights).values(row).onConflictDoUpdate({ target: [weights.profileId, weights.date], set: { kg: row.kg } });
+      return { ok: true, ...row };
+    },
+  },
+  {
+    name: "list_recipes",
+    description: "Receitas salvas (compartilhadas entre as contas), com calorias por porção. Pode filtrar por categoria ou nome.",
+    inputSchema: obj({ category: { type: "string", enum: [...RECIPE_CATEGORIES] }, search: str }),
+    annotations: { readOnlyHint: true },
+    run: async (args, ctx) => {
+      const q = z.object({ category: z.enum(RECIPE_CATEGORIES).optional(), search: z.string().max(80).optional() }).parse(args);
+      const filters = [q.category ? eq(recipes.category, q.category) : undefined, q.search ? like(recipes.name, `%${q.search}%`) : undefined];
+      return ctx.db.select().from(recipes).where(and(...filters)).orderBy(asc(recipes.name));
+    },
+  },
+  {
+    name: "save_recipe",
+    description:
+      "Cria uma receita. Informe os ingredientes com as calorias totais de cada um (as calorias por porção são calculadas) ou diretamente kcalPerServing.",
+    inputSchema: obj(
+      {
+        name: str,
+        category: { type: "string", enum: [...RECIPE_CATEGORIES] },
+        servings: { type: "integer" },
+        ingredients: ingredientsProp,
+        kcalPerServing: { type: "integer" },
+      },
+      ["name", "category", "servings"],
+    ),
+    run: async (args, ctx) => {
+      const input = recipeInput.parse({ ingredients: [], ...(args as object) });
+      const perServing = input.kcalPerServing ?? kcalPerServing(input.ingredients, input.servings);
+      const [saved] = await ctx.db.insert(recipes).values({ ...input, kcalPerServing: perServing }).returning({ id: recipes.id });
+      return { ok: true, id: saved?.id, kcalPerServing: perServing };
+    },
+  },
+  {
+    name: "delete_recipe",
+    description: "Apaga uma receita pelo id. A receita é compartilhada, então some para todos. Confirme com o usuário antes.",
+    inputSchema: obj({ id: { type: "integer" } }, ["id"]),
+    annotations: { destructiveHint: true },
+    run: async (args, ctx) => {
+      await ctx.db.delete(recipes).where(eq(recipes.id, z.object({ id }).parse(args).id));
+      return { ok: true };
+    },
+  },
+  {
+    name: "calc_kcal",
+    description: "Soma as calorias de uma lista de ingredientes e divide pelas porções. Não grava nada.",
+    inputSchema: obj({ ingredients: ingredientsProp, servings: { type: "integer" } }, ["ingredients"]),
+    annotations: { readOnlyHint: true },
+    run: async (args) => {
+      const q = z.object({ ingredients: ingredientList, servings: z.number().int().min(1).max(100).default(1) }).parse(args);
+      return { totalKcal: sumKcal(q.ingredients), servings: q.servings, kcalPerServing: kcalPerServing(q.ingredients, q.servings) };
+    },
+  },
+  {
+    name: "get_plan",
+    description:
+      "Plano alimentar de 4 semanas do app para uma data (e os dias seguintes). Mostra café, almoço, lanche, jantar e sobremesa com calorias estimadas. Sem data, começa hoje.",
+    inputSchema: obj({ date: dateProp, days: { type: "integer", description: "1 a 7 dias (padrão 1)" } }),
+    annotations: { readOnlyHint: true },
+    run: async (args, ctx) => {
+      const q = z.object({ date: date.optional(), days: z.number().int().min(1).max(7).default(1) }).parse(args);
+      const start = q.date ?? ctx.today;
+      return Array.from({ length: q.days }, (_, i) => {
+        const day = addDays(start, i);
+        const { week, day: weekday } = planPosition(dayDate(day));
+        const items = MONTH_PLAN[week]![weekday]!.map((p) => ({ meal: p.meal, label: MEAL_LABELS[p.meal], name: p.name, kcal: p.kcal }));
+        return { date: day, week: week + 1, items, totalKcal: sumKcal(items) };
+      });
+    },
+  },
+  {
+    name: "list_plan_options",
+    description: "Todos os pratos que o plano oferece para uma refeição (usados na troca de prato do app).",
+    inputSchema: obj({ meal: mealProp }, ["meal"]),
+    annotations: { readOnlyHint: true },
+    run: async (args) => planOptions(z.object({ meal: z.enum(MEALS) }).parse(args).meal),
+  },
+];
+
+export const INSTRUCTIONS =
+  "Assistente de dieta e emagrecimento do MealMates. Use as ferramentas para ler o dia, registrar refeições, criar receitas e calcular calorias. " +
+  "Calorias são estimativas e o app não substitui orientação de nutricionista ou médico. Antes de apagar algo, confirme com o usuário.";

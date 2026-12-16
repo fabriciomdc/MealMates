@@ -41,6 +41,27 @@ cd ../.. && pnpm run deploy
 
 Sem essa configuração a API recusa todo acesso (fica fechada por padrão).
 
+## Segurança
+
+- A API fica fechada: só e-mails da lista `ALLOWED_EMAILS` entram (login com Google), e quem sai da lista perde o acesso na hora.
+- O site em si é público, mas não traz dados nem é indexado (`robots.txt` e `X-Robots-Tag`). Os dados só saem da API, com login.
+- Respostas levam cabeçalhos de segurança (nosniff, anti-iframe, HSTS).
+- Para travar também a tela de login, ative o **Cloudflare Access** (Zero Trust, grátis até 50 pessoas) no domínio do Worker, liberando só os e-mails de vocês. Se ativar, mantenha `/.well-known/*` e `/api/oauth/*` e `/api/mcp` fora do Access, para o Claude conseguir conectar.
+
+## Conector do Claude (assistente)
+
+O Worker é também um servidor MCP em `/api/mcp`, protegido por OAuth com o mesmo login do Google. No Claude: *Configurações → Conectores → Adicionar conector personalizado*, URL `https://SEU-WORKER.workers.dev/api/mcp`. Na primeira vez abre a tela de login do Google; só os e-mails convidados autorizam. Ferramentas: perfil, dia (ler e registrar refeições), histórico, peso, receitas (listar, criar, apagar), cálculo de calorias e plano de 4 semanas. É preciso já ter entrado no app uma vez com a conta, para o perfil existir.
+
+## Assistente dentro do app (Gemini)
+
+A aba **Assistente** conversa com o Gemini e usa as mesmas ferramentas do conector (ler o dia, registrar refeições, criar receitas, calcular calorias). Cada conta só enxerga e altera os próprios dados.
+
+1. Crie uma chave em [Google AI Studio](https://aistudio.google.com/apikey), sem vincular cobrança, para ficar na camada gratuita.
+2. `cd apps/api && pnpm exec wrangler secret put GEMINI_API_KEY`
+3. Opcional: `GEMINI_MODEL` em `vars` do `wrangler.jsonc` para trocar o modelo (padrão `gemini-flash-latest`).
+
+Na camada gratuita os limites são pequenos; ao estourar, o chat avisa e volta depois. Sem a chave, a aba mostra que o assistente não está configurado.
+
 ## Offline
 
 O app guarda os arquivos da interface em cache. Os dados do diário precisam de conexão.
