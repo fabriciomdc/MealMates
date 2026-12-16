@@ -4,6 +4,7 @@ const PATHS = {
   Hoje: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></>,
   Plano: <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
   Receitas: <><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z" /><path d="M5 17a3 3 0 013-3h11" /></>,
+  Assistente: <><path d="M4 5h16v11H9l-5 4z" /><path d="M8.5 10h7" /></>,
   Perfil: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 15-5 16 0" /></>,
   check: <path d="M5 12l5 5 9-10" />,
   swap: <path d="M4 9h13l-3-3M20 15H7l3 3" />,

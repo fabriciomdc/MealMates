@@ -2,6 +2,7 @@ import type { Profile } from "@mealmates/shared";
 import { useEffect, useState } from "react";
 import { api, SIGNED_OUT, useApi } from "./api.ts";
 import { ErrorNote, Icon } from "./components/ui.tsx";
+import { Assistant, type ChatMessage } from "./pages/Assistant.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Plan } from "./pages/Plan.tsx";
 import { ProfilePage } from "./pages/ProfilePage.tsx";
@@ -9,7 +10,7 @@ import { Recipes } from "./pages/Recipes.tsx";
 import { Today } from "./pages/Today.tsx";
 import { useTheme } from "./theme.ts";
 
-const TABS = ["Hoje", "Plano", "Receitas", "Perfil"] as const;
+const TABS = ["Hoje", "Plano", "Receitas", "Assistente", "Perfil"] as const;
 
 export function App() {
   const [theme, setTheme] = useTheme();
@@ -36,6 +37,7 @@ type HomeProps = Pick<Parameters<typeof ProfilePage>[0], "theme" | "onTheme" | "
 
 function Home(props: HomeProps) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Hoje");
+  const [chat, setChat] = useState<ChatMessage[]>([]); // a conversa sobrevive à troca de aba
   const { data: profile, error, reload } = useApi<Profile>("/me");
 
   if (!profile) {
@@ -52,6 +54,7 @@ function Home(props: HomeProps) {
         {tab === "Hoje" && <Today profile={profile} />}
         {tab === "Plano" && <Plan goal={profile.dailyGoal} />}
         {tab === "Receitas" && <Recipes />}
+        {tab === "Assistente" && <Assistant messages={chat} onMessages={setChat} />}
         {tab === "Perfil" && <ProfilePage profile={profile} onSaved={reload} {...props} />}
       </main>
       <nav>
