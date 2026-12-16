@@ -1,7 +1,7 @@
 import { Button, Paper, Text, Title, UnstyledButton } from "@mantine/core";
 import { MEAL_LABELS, MONTH_PLAN, planPosition, sumKcal, toDateKey, type Meal } from "@mealmates/shared";
 import { useState } from "react";
-import { SwapSheet } from "../components/SwapSheet.tsx";
+import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Choices, Content, Header, RoundButton } from "../components/ui.tsx";
 import { useDaySwaps, usePlanSwaps } from "../storage.ts";
 import { useDesktop } from "../use-desktop.ts";

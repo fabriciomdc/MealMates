@@ -5,8 +5,8 @@ import {
 } from "@mealmates/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, useApi, useSave } from "../api.ts";
-import { Avatar } from "../components/Avatar.tsx";
-import { SwapSheet } from "../components/SwapSheet.tsx";
+import { Avatar } from "../components/avatar.tsx";
+import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Content, ErrorNote, FormActions, FormModal, Header, Icon, Loading, RoundButton } from "../components/ui.tsx";
 import { useDaySwaps } from "../storage.ts";
 import { useDesktop } from "../use-desktop.ts";

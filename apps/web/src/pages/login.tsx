@@ -2,7 +2,7 @@ import { Button, Text } from "@mantine/core";
 import type { AuthConfig } from "@mealmates/shared";
 import { useEffect, useRef } from "react";
 import { api, useApi, useSave } from "../api.ts";
-import { Logo } from "../components/Logo.tsx";
+import { Logo } from "../components/logo.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 
 type GoogleId = {

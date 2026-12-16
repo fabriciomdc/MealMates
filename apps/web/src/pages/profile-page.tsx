@@ -3,7 +3,7 @@ import { ACTIVITIES, addDays, AVATARS, SEXES, toDateKey, type Activity, type Sex
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, useApi, useSave } from "../api.ts";
 import { Appearance } from "../components/appearance.tsx";
-import { Avatar } from "../components/Avatar.tsx";
+import { Avatar } from "../components/avatar.tsx";
 import { BodyEstimates, GoalEstimate } from "../components/estimates.tsx";
 import { Content, ErrorNote, FormActions, FormModal, Header, Icon, Rows } from "../components/ui.tsx";
 import type { Theme } from "../theme.ts";
