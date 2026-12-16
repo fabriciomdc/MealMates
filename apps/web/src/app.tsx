@@ -6,6 +6,7 @@ import { Avatar } from "./components/avatar.tsx";
 import { LogoMark } from "./components/logo.tsx";
 import { ErrorNote, Icon } from "./components/ui.tsx";
 import { theme as mantineTheme } from "./mantine-theme.ts";
+import { Assistant, type ChatMessage } from "./pages/assistant.tsx";
 import { Login } from "./pages/login.tsx";
 import { Plan } from "./pages/plan.tsx";
 import { ProfilePage } from "./pages/profile-page.tsx";
@@ -13,7 +14,7 @@ import { Recipes } from "./pages/recipes.tsx";
 import { Today } from "./pages/today.tsx";
 import { useTheme } from "./theme.ts";
 
-const TABS = ["Hoje", "Plano", "Receitas", "Perfil"] as const;
+const TABS = ["Hoje", "Plano", "Receitas", "Assistente", "Perfil"] as const;
 
 export function App() {
   const [theme, setTheme, scheme] = useTheme();
@@ -57,6 +58,7 @@ type HomeProps = Pick<Parameters<typeof ProfilePage>[0], "theme" | "onTheme" | "
 
 function Home(props: HomeProps) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Hoje");
+  const [chat, setChat] = useState<ChatMessage[]>([]);
   const { data: profile, error, reload } = useApi<Profile>("/me");
 
   if (!profile) {
@@ -73,6 +75,7 @@ function Home(props: HomeProps) {
         {tab === "Hoje" && <Today profile={profile} />}
         {tab === "Plano" && <Plan goal={profile.dailyGoal} />}
         {tab === "Receitas" && <Recipes />}
+        {tab === "Assistente" && <Assistant messages={chat} onMessages={setChat} />}
         {tab === "Perfil" && <ProfilePage profile={profile} onSaved={reload} {...props} />}
       </main>
       <nav className="flex gap-1 border-t border-line bg-card px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] desk:-order-1 desk:w-58 desk:flex-none desk:flex-col desk:overflow-y-auto desk:border-t-0 desk:border-r desk:px-3.5 desk:py-[22px]">

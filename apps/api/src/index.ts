@@ -4,16 +4,24 @@ import { entryInput, kcalPerServing, profileInput, recipeInput, weightInput } fr
 import { and, asc, between, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
+import { assistantRoutes } from "./assistant.ts";
 import { type AppEnv, authRoutes, requireSession, sameOrigin } from "./auth.ts";
+import { mcpRoutes, oauthRoutes, wellKnown } from "./oauth.ts";
 
 const idParam = zValidator("param", z.object({ id: z.coerce.number().int().positive() }));
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 const app = new Hono<AppEnv>().basePath("/api");
+app.use("*", secureHeaders({ crossOriginEmbedderPolicy: false }));
 app.use("*", sameOrigin);
 app.route("/auth", authRoutes);
+app.route("/oauth", oauthRoutes);
+app.route("/mcp", mcpRoutes);
 app.use("*", requireSession);
+
+app.route("/assistant", assistantRoutes);
 
 app.get("/me", async (c) => {
   const [profile] = await drizzle(c.env.DB)
@@ -110,4 +118,8 @@ app.post("/weights", zValidator("json", weightInput), async (c) => {
   return c.json({ ok: true }, 201);
 });
 
-export default app;
+const worker = new Hono<AppEnv>();
+worker.route("/", wellKnown);
+worker.route("/", app);
+
+export default worker;

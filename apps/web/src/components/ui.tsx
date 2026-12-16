@@ -20,6 +20,12 @@ const PATHS = {
       <path d="M5 17a3 3 0 013-3h11" />
     </>
   ),
+  Assistente: (
+    <>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8.5 10h7" />
+    </>
+  ),
   Perfil: (
     <>
       <circle cx="12" cy="8" r="4" />
