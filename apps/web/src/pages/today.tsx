@@ -1,4 +1,4 @@
-import { Button, NativeSelect, Paper, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
+import { Button, Paper, Text } from "@mantine/core";
 import {
   currentMeal,
   type Entry,
@@ -9,15 +9,16 @@ import {
   type PlanItem,
   type Profile,
   planPosition,
-  type Recipe,
   sumKcal,
   toDateKey,
 } from "@mealmates/shared";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { api, useApi, useSave } from "../api.ts";
 import { Avatar } from "../components/avatar.tsx";
+import { MealRow } from "../components/meal-row.tsx";
+import { OtherFood } from "../components/other-food.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
-import { Content, ErrorNote, FormActions, FormModal, Header, Icon, Loading, RoundButton } from "../components/ui.tsx";
+import { Content, ErrorNote, FormModal, Header, Loading, RoundButton } from "../components/ui.tsx";
 import { useDaySwaps } from "../storage.ts";
 import { useDesktop } from "../use-desktop.ts";
 
@@ -220,139 +221,5 @@ export function Today({ profile }: { profile: Profile }) {
         )}
       </Content>
     </>
-  );
-}
-
-function MealRow({
-  meal,
-  name,
-  kcal,
-  done,
-  children,
-}: {
-  meal: Meal;
-  name: string;
-  kcal: number;
-  done?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Paper className="flex items-center gap-2.5 px-3.5 py-3 desk:min-h-19 desk:gap-3.5 desk:px-4">
-      <ThemeIcon
-        size={28}
-        radius="xl"
-        variant={done ? "filled" : "outline"}
-        role={done ? "img" : undefined}
-        aria-label={done ? "feito" : undefined}
-      >
-        {done && <Icon name="check" size={16} />}
-      </ThemeIcon>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Text size="13px" c="dimmed">
-          {MEAL_LABELS[meal]}
-        </Text>
-        <Text size="sm" fw={700}>
-          {name}
-        </Text>
-      </div>
-      <Text size="13px" fw={700} c="var(--accent)" className="whitespace-nowrap">
-        {kcal} kcal
-      </Text>
-      {children}
-    </Paper>
-  );
-}
-
-type OtherFoodProps = { date: string; initialMeal: Meal; onSaved: () => void; onClose: () => void; modal?: boolean };
-
-function OtherFood({ date, initialMeal, onSaved, onClose, modal }: OtherFoodProps) {
-  const recipes = useApi<Recipe[]>("/recipes");
-  const { save, error, busy } = useSave();
-  const [meal, setMeal] = useState(initialMeal);
-  const [recipeId, setRecipeId] = useState("");
-  const [portions, setPortions] = useState("1");
-  const [name, setName] = useState("");
-  const [kcal, setKcal] = useState("");
-
-  function pick(id: string, qty: string) {
-    setRecipeId(id);
-    setPortions(qty);
-    const recipe = recipes.data?.find((r) => String(r.id) === id);
-    if (!recipe) return;
-    const n = Number(qty) || 0;
-    setName(n === 1 ? recipe.name : `${qty}x ${recipe.name}`);
-    setKcal(String(Math.round(recipe.kcalPerServing * n)));
-  }
-
-  async function add(event: FormEvent) {
-    event.preventDefault();
-    if (await save(() => api("/entries", "POST", { date, meal, name, kcal: Number(kcal) }))) onSaved();
-  }
-
-  const form = (
-    <form className="flex flex-col gap-2.5" onSubmit={add}>
-      <NativeSelect
-        label="Refeição"
-        value={meal}
-        onChange={(e) => setMeal(e.target.value as Meal)}
-        data={MEALS.map((m) => ({ value: m, label: MEAL_LABELS[m] }))}
-      />
-      <NativeSelect
-        label="Receita"
-        value={recipeId}
-        onChange={(e) => pick(e.target.value, portions)}
-        data={[
-          { value: "", label: "Nenhuma, vou digitar" },
-          ...(recipes.data ?? []).map((r) => ({ value: String(r.id), label: `${r.name} · ${r.kcalPerServing} kcal` })),
-        ]}
-      />
-      {recipeId && (
-        <TextInput
-          label="Porções"
-          type="number"
-          inputMode="decimal"
-          min="0.5"
-          step="0.5"
-          value={portions}
-          onChange={(e) => pick(recipeId, e.target.value)}
-        />
-      )}
-      <TextInput
-        label="O que você comeu"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        required
-        withAsterisk={false}
-        maxLength={120}
-      />
-      <TextInput
-        label="Calorias"
-        type="number"
-        inputMode="numeric"
-        min="0"
-        max="10000"
-        step="1"
-        value={kcal}
-        onChange={(e) => setKcal(e.target.value)}
-        required
-        withAsterisk={false}
-      />
-      <ErrorNote message={error || recipes.error} />
-      <FormActions label="Adicionar" busy={busy} onCancel={onClose} />
-    </form>
-  );
-
-  if (modal) return form;
-
-  return (
-    <Paper
-      className="flex flex-col gap-2.5 px-3.5 py-3"
-      ref={(el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest" })}
-    >
-      <Title order={2} fz={16}>
-        Comi outra coisa
-      </Title>
-      {form}
-    </Paper>
   );
 }
