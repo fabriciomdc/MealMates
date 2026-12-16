@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
-import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
+import { createRemoteJWKSet, type JWTPayload, jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
 import type { Env } from "./env.ts";
 
@@ -86,7 +86,7 @@ export const authRoutes = new Hono<AppEnv>()
   .post("/google", zValidator("json", z.object({ credential: z.string().min(1).max(5000) })), async (c) => {
     const audience = c.env.GOOGLE_CLIENT_ID;
     if (!audience) return c.json({ error: "Login não configurado no servidor" }, 500);
-    let payload;
+    let payload: JWTPayload;
     try {
       ({ payload } = await jwtVerify(c.req.valid("json").credential, googleKeys, {
         audience,
