@@ -1,9 +1,9 @@
 import { swaps } from "@mealmates/db";
 import type { PlanItem, Swap, SwapScope } from "@mealmates/shared";
 import { and, eq } from "drizzle-orm";
-import type { DrizzleD1Database } from "drizzle-orm/d1";
+import type { Database } from "./database.ts";
 
-type Owner = { db: DrizzleD1Database; profileId: number };
+type Owner = { db: Database; profileId: number };
 
 export function listSwaps({ db, profileId }: Owner, scope: SwapScope): Promise<Swap[]> {
   return db

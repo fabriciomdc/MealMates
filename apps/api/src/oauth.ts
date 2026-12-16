@@ -1,6 +1,5 @@
 import { profiles } from "@mealmates/db";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
@@ -183,7 +182,7 @@ export const mcpRoutes = new Hono<AppEnv>()
     const claims = bearer ? await verify(c, bearer, ACCESS) : undefined;
     const email = typeof claims?.email === "string" ? claims.email : "";
     if (!email || !isInvited(c, email)) return denied();
-    const db = drizzle(c.env.DB);
+    const db = c.env.DB;
     const [profile] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.email, email));
     if (!profile) return denied();
 

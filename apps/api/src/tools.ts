@@ -20,13 +20,13 @@ import {
   swapInput,
   weightInput,
 } from "@mealmates/shared";
-import { and, asc, between, desc, eq, like, sql } from "drizzle-orm";
-import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { and, asc, between, desc, eq, ilike, sql } from "drizzle-orm";
+import type { Database } from "./database.ts";
 import { z } from "zod";
 import type { ToolDef } from "./rpc.ts";
 import { listSwaps, saveSwaps } from "./swaps.ts";
 
-export type Ctx = { db: DrizzleD1Database; profileId: number; today: string };
+export type Ctx = { db: Database; profileId: number; today: string };
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use AAAA-MM-DD");
 const id = z.number().int().positive();
@@ -177,7 +177,7 @@ export const tools: ToolDef<Ctx>[] = [
         .refine((r) => r.from <= r.to && addDays(r.from, 92) >= r.to, "período inválido")
         .parse(args);
       return ctx.db
-        .select({ date: entries.date, kcal: sql<number>`sum(${entries.kcal})` })
+        .select({ date: entries.date, kcal: sql<number>`sum(${entries.kcal})::int` })
         .from(entries)
         .where(and(eq(entries.profileId, ctx.profileId), between(entries.date, q.from, q.to)))
         .groupBy(entries.date)
@@ -224,7 +224,7 @@ export const tools: ToolDef<Ctx>[] = [
         .parse(args);
       const filters = [
         q.category ? eq(recipes.category, q.category) : undefined,
-        q.search ? like(recipes.name, `%${q.search}%`) : undefined,
+        q.search ? ilike(recipes.name, `%${q.search}%`) : undefined,
       ];
       return ctx.db
         .select()

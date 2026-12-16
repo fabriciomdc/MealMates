@@ -1,9 +1,9 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, jsonb, pgTable, real, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
 
-export const profiles = sqliteTable(
+export const profiles = pgTable(
   "profiles",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     name: text("name").notNull(),
     dailyGoal: integer("daily_goal").notNull().default(1800),
     email: text("email").notNull(),
@@ -19,24 +19,24 @@ export const profiles = sqliteTable(
   (t) => [uniqueIndex("profiles_email").on(t.email)],
 );
 
-export const recipes = sqliteTable("recipes", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const recipes = pgTable("recipes", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   category: text("category", { enum: ["Pratos", "Lanches", "Patês", "Molhos", "Doces"] })
     .notNull()
     .default("Pratos"),
   servings: integer("servings").notNull(),
-  ingredients: text("ingredients", { mode: "json" }).$type<{ name: string; kcal: number }[]>().notNull(),
+  ingredients: jsonb("ingredients").$type<{ name: string; kcal: number }[]>().notNull(),
   kcalPerServing: integer("kcal_per_serving").notNull(),
   preparation: text("preparation"),
   prepMinutes: integer("prep_minutes"),
   notes: text("notes"),
 });
 
-export const entries = sqliteTable(
+export const entries = pgTable(
   "entries",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     profileId: integer("profile_id")
       .notNull()
       .references(() => profiles.id),
@@ -48,10 +48,10 @@ export const entries = sqliteTable(
   (t) => [index("entries_profile_date").on(t.profileId, t.date)],
 );
 
-export const swaps = sqliteTable(
+export const swaps = pgTable(
   "swaps",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     profileId: integer("profile_id")
       .notNull()
       .references(() => profiles.id),
@@ -64,10 +64,10 @@ export const swaps = sqliteTable(
   (t) => [uniqueIndex("swaps_profile_slot").on(t.profileId, t.scope, t.key, t.meal)],
 );
 
-export const weights = sqliteTable(
+export const weights = pgTable(
   "weights",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     profileId: integer("profile_id")
       .notNull()
       .references(() => profiles.id),

@@ -1,5 +1,4 @@
 import { zValidator } from "@hono/zod-validator";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "./auth.ts";
@@ -127,7 +126,7 @@ export const assistantRoutes = new Hono<AppEnv>().post("/", zValidator("json", b
 
   const [y, m, d] = today.split("-").map(Number);
   const weekday = WEEKDAYS[new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay()]!;
-  const ctx: Ctx = { db: drizzle(c.env.DB), profileId: c.get("profileId"), today };
+  const ctx: Ctx = { db: c.env.DB, profileId: c.get("profileId"), today };
   const contents: Content[] = messages.map((msg) => ({
     role: msg.role === "user" ? "user" : "model",
     parts: [{ text: msg.text }],

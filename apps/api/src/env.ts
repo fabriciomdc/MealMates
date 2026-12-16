@@ -1,5 +1,7 @@
+import type { Database } from "./database.ts";
+
 export type Env = {
-  DB: D1Database;
+  DB: Database;
   GOOGLE_CLIENT_ID: string;
   ALLOWED_EMAILS?: string;
   SESSION_SECRET?: string;

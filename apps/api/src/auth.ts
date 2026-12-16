@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { profiles } from "@mealmates/db";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
@@ -60,7 +59,7 @@ export async function verifyGoogle(
 async function startSession(c: Context<AppEnv>, email: string, name: string) {
   const key = sessionKey(c);
   if (!key) return c.json({ error: "Login não configurado no servidor" }, 500);
-  await drizzle(c.env.DB)
+  await c.env.DB
     .insert(profiles)
     .values({ email, name: name.slice(0, 120) })
     .onConflictDoNothing();
@@ -100,7 +99,7 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
     return denied();
   }
   if (typeof email !== "string" || !isInvited(c, email)) return denied();
-  const [profile] = await drizzle(c.env.DB).select({ id: profiles.id }).from(profiles).where(eq(profiles.email, email));
+  const [profile] = await c.env.DB.select({ id: profiles.id }).from(profiles).where(eq(profiles.email, email));
   if (!profile) return denied();
   c.set("profileId", profile.id);
   return next();

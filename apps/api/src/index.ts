@@ -10,7 +10,6 @@ import {
   weightInput,
 } from "@mealmates/shared";
 import { and, asc, between, desc, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
@@ -33,7 +32,7 @@ app.use("*", requireSession);
 app.route("/assistant", assistantRoutes);
 
 app.get("/me", async (c) => {
-  const [profile] = await drizzle(c.env.DB)
+  const [profile] = await c.env.DB
     .select()
     .from(profiles)
     .where(eq(profiles.id, c.get("profileId")));
@@ -41,7 +40,7 @@ app.get("/me", async (c) => {
 });
 
 app.put("/me", zValidator("json", profileInput), async (c) => {
-  await drizzle(c.env.DB)
+  await c.env.DB
     .update(profiles)
     .set(c.req.valid("json"))
     .where(eq(profiles.id, c.get("profileId")));
@@ -49,7 +48,7 @@ app.put("/me", zValidator("json", profileInput), async (c) => {
 });
 
 app.get("/entries", zValidator("query", z.object({ date })), async (c) => {
-  const rows = await drizzle(c.env.DB)
+  const rows = await c.env.DB
     .select()
     .from(entries)
     .where(and(eq(entries.profileId, c.get("profileId")), eq(entries.date, c.req.valid("query").date)))
@@ -58,14 +57,14 @@ app.get("/entries", zValidator("query", z.object({ date })), async (c) => {
 });
 
 app.post("/entries", zValidator("json", entryInput), async (c) => {
-  await drizzle(c.env.DB)
+  await c.env.DB
     .insert(entries)
     .values({ ...c.req.valid("json"), profileId: c.get("profileId") });
   return c.json({ ok: true }, 201);
 });
 
 app.delete("/entries/:id", idParam, async (c) => {
-  await drizzle(c.env.DB)
+  await c.env.DB
     .delete(entries)
     .where(and(eq(entries.id, c.req.valid("param").id), eq(entries.profileId, c.get("profileId"))));
   return c.json({ ok: true });
@@ -73,8 +72,8 @@ app.delete("/entries/:id", idParam, async (c) => {
 
 app.get("/history", zValidator("query", z.object({ from: date, to: date })), async (c) => {
   const q = c.req.valid("query");
-  const rows = await drizzle(c.env.DB)
-    .select({ date: entries.date, kcal: sql<number>`sum(${entries.kcal})` })
+  const rows = await c.env.DB
+    .select({ date: entries.date, kcal: sql<number>`sum(${entries.kcal})::int` })
     .from(entries)
     .where(and(eq(entries.profileId, c.get("profileId")), between(entries.date, q.from, q.to)))
     .groupBy(entries.date)
@@ -82,11 +81,11 @@ app.get("/history", zValidator("query", z.object({ from: date, to: date })), asy
   return c.json(rows);
 });
 
-app.get("/recipes", async (c) => c.json(await drizzle(c.env.DB).select().from(recipes).orderBy(asc(recipes.name))));
+app.get("/recipes", async (c) => c.json(await c.env.DB.select().from(recipes).orderBy(asc(recipes.name))));
 
 app.post("/recipes", zValidator("json", recipeInput), async (c) => {
   const input = c.req.valid("json");
-  await drizzle(c.env.DB)
+  await c.env.DB
     .insert(recipes)
     .values({ ...input, kcalPerServing: input.kcalPerServing ?? kcalPerServing(input.ingredients, input.servings) });
   return c.json({ ok: true }, 201);
@@ -94,7 +93,7 @@ app.post("/recipes", zValidator("json", recipeInput), async (c) => {
 
 app.put("/recipes/:id", idParam, zValidator("json", recipeInput), async (c) => {
   const input = c.req.valid("json");
-  await drizzle(c.env.DB)
+  await c.env.DB
     .update(recipes)
     .set({ ...input, kcalPerServing: input.kcalPerServing ?? kcalPerServing(input.ingredients, input.servings) })
     .where(eq(recipes.id, c.req.valid("param").id));
@@ -102,25 +101,25 @@ app.put("/recipes/:id", idParam, zValidator("json", recipeInput), async (c) => {
 });
 
 app.delete("/recipes/:id", idParam, async (c) => {
-  await drizzle(c.env.DB)
+  await c.env.DB
     .delete(recipes)
     .where(eq(recipes.id, c.req.valid("param").id));
   return c.json({ ok: true });
 });
 
 app.get("/swaps", zValidator("query", z.object({ scope: z.enum(SWAP_SCOPES) })), async (c) => {
-  const owner = { db: drizzle(c.env.DB), profileId: c.get("profileId") };
+  const owner = { db: c.env.DB, profileId: c.get("profileId") };
   return c.json(await listSwaps(owner, c.req.valid("query").scope));
 });
 
 app.put("/swaps", zValidator("json", swapInput), async (c) => {
   const { scope, key, items } = c.req.valid("json");
-  await saveSwaps({ db: drizzle(c.env.DB), profileId: c.get("profileId") }, scope, key, items);
+  await saveSwaps({ db: c.env.DB, profileId: c.get("profileId") }, scope, key, items);
   return c.json({ ok: true });
 });
 
 app.get("/weights", async (c) => {
-  const rows = await drizzle(c.env.DB)
+  const rows = await c.env.DB
     .select()
     .from(weights)
     .where(eq(weights.profileId, c.get("profileId")))
@@ -131,7 +130,7 @@ app.get("/weights", async (c) => {
 
 app.post("/weights", zValidator("json", weightInput), async (c) => {
   const input = c.req.valid("json");
-  await drizzle(c.env.DB)
+  await c.env.DB
     .insert(weights)
     .values({ ...input, profileId: c.get("profileId") })
     .onConflictDoUpdate({ target: [weights.profileId, weights.date], set: { kg: input.kg } });
