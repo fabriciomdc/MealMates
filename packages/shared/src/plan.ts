@@ -1,6 +1,12 @@
 export const MEALS = ["cafe", "almoco", "lanche", "jantar", "sobremesa"] as const;
 export type Meal = (typeof MEALS)[number];
-export const MEAL_LABELS: Record<Meal, string> = { cafe: "Café da manhã", almoco: "Almoço", lanche: "Lanche", jantar: "Jantar", sobremesa: "Sobremesa" };
+export const MEAL_LABELS: Record<Meal, string> = {
+  cafe: "Café da manhã",
+  almoco: "Almoço",
+  lanche: "Lanche",
+  jantar: "Jantar",
+  sobremesa: "Sobremesa",
+};
 
 export type PlanItem = { meal: Meal; name: string; kcal: number };
 

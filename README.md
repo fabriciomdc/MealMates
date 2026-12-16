@@ -28,7 +28,7 @@ Com `DEV_BYPASS_AUTH=true`, a tela de login mostra um botão de desenvolvimento 
 1. `cd apps/api && pnpm exec wrangler login`
 2. `pnpm exec wrangler d1 create mealmates` e copie o `database_id` para `wrangler.jsonc`.
 3. Na raiz: `pnpm db:migrate && pnpm run deploy`
-4. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um **ID do cliente OAuth** do tipo *Aplicativo da Web*. Em *Origens JavaScript autorizadas*, coloque o endereço do Worker (e `http://localhost:5173` para testar localmente).
+4. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um **ID do cliente OAuth** do tipo _Aplicativo da Web_. Em _Origens JavaScript autorizadas_, coloque o endereço do Worker (e `http://localhost:5173` para testar localmente).
 5. Coloque o ID em `GOOGLE_CLIENT_ID`, no `wrangler.jsonc`.
 6. Cadastre os segredos (eles não vão para o repositório) e publique de novo:
 

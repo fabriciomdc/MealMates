@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { profiles } from "@mealmates/db";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono, type Context } from "hono";
+import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
@@ -23,7 +23,10 @@ function devAllowed(c: Context<AppEnv>): boolean {
 
 function isInvited(c: Context<AppEnv>, email: string): boolean {
   if (email === DEV_EMAIL) return devAllowed(c);
-  return (c.env.ALLOWED_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).includes(email);
+  return (c.env.ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .includes(email);
 }
 
 function sessionKey(c: Context<AppEnv>): Uint8Array | undefined {
@@ -34,7 +37,10 @@ function sessionKey(c: Context<AppEnv>): Uint8Array | undefined {
 async function startSession(c: Context<AppEnv>, email: string, name: string) {
   const key = sessionKey(c);
   if (!key) return c.json({ error: "Login não configurado no servidor" }, 500);
-  await drizzle(c.env.DB).insert(profiles).values({ email, name: name.slice(0, 120) }).onConflictDoNothing();
+  await drizzle(c.env.DB)
+    .insert(profiles)
+    .values({ email, name: name.slice(0, 120) })
+    .onConflictDoNothing();
   const token = await new SignJWT({ email })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()

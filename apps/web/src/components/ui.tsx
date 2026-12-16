@@ -1,11 +1,31 @@
-import { ActionIcon, Alert, Button, Modal, SimpleGrid, Text, Title, type SimpleGridProps } from "@mantine/core";
+import { ActionIcon, Alert, Button, Modal, SimpleGrid, type SimpleGridProps, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 
 const PATHS = {
-  Hoje: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></>,
-  Plano: <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
-  Receitas: <><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z" /><path d="M5 17a3 3 0 013-3h11" /></>,
-  Perfil: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 15-5 16 0" /></>,
+  Hoje: (
+    <>
+      <path d="M3 11l9-7 9 7" />
+      <path d="M5 10v10h14V10" />
+    </>
+  ),
+  Plano: (
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="3" />
+      <path d="M4 10h16M9 3v4M15 3v4" />
+    </>
+  ),
+  Receitas: (
+    <>
+      <path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z" />
+      <path d="M5 17a3 3 0 013-3h11" />
+    </>
+  ),
+  Perfil: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1-5 15-5 16 0" />
+    </>
+  ),
   check: <path d="M5 12l5 5 9-10" />,
   swap: <path d="M4 9h13l-3-3M20 15H7l3 3" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
@@ -18,7 +38,17 @@ export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       {PATHS[name]}
     </svg>
   );
@@ -31,7 +61,9 @@ export function Header({ title, subtitle, children, action }: HeaderProps) {
     <header className="flex w-full flex-wrap items-center gap-3 rounded-b-[28px] bg-header px-4 pt-[calc(18px+env(safe-area-inset-top))] pb-[18px] text-white desk:mx-5 desk:mt-4 desk:w-auto desk:justify-between desk:rounded-3xl desk:px-6 desk:py-[18px]">
       {children}
       <div className="desk:mr-auto">
-        <Title order={1} className="!text-[22px] !leading-tight desk:!text-[28px]">{title}</Title>
+        <Title order={1} className="!text-[22px] !leading-tight desk:!text-[28px]">
+          {title}
+        </Title>
         {subtitle && <span className="text-[13px] desk:text-sm">{subtitle}</span>}
       </div>
       {action}
@@ -41,7 +73,9 @@ export function Header({ title, subtitle, children, action }: HeaderProps) {
 
 export function Content({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
   return (
-    <div className={`mx-auto flex w-full flex-auto shrink-0 flex-col gap-2.5 px-4 pt-3 pb-4 desk:gap-3.5 desk:px-5 desk:pt-4 desk:pb-5 ${narrow ? "desk:max-w-[608px]" : ""}`}>
+    <div
+      className={`mx-auto flex w-full flex-auto shrink-0 flex-col gap-2.5 px-4 pt-3 pb-4 desk:gap-3.5 desk:px-5 desk:pt-4 desk:pb-5 ${narrow ? "desk:max-w-[608px]" : ""}`}
+    >
       {children}
     </div>
   );
@@ -58,8 +92,18 @@ export function Choices<T extends string | number>({ options, value, onChange, c
   return (
     <SimpleGrid cols={cols} spacing={6} verticalSpacing={6}>
       {options.map(([id, label]) => (
-        <Button key={id} variant={id === value ? "filled" : "default"} c={id === value ? "white" : "var(--mantine-color-text)"}
-          bd={id === value ? "1px solid var(--prim)" : "1px solid var(--line)"} h={44} radius={14} px={4} fz={13} aria-pressed={id === value} onClick={() => onChange(id)}>
+        <Button
+          key={id}
+          variant={id === value ? "filled" : "default"}
+          c={id === value ? "white" : "var(--mantine-color-text)"}
+          bd={id === value ? "1px solid var(--prim)" : "1px solid var(--line)"}
+          h={44}
+          radius={14}
+          px={4}
+          fz={13}
+          aria-pressed={id === value}
+          onClick={() => onChange(id)}
+        >
           {label}
         </Button>
       ))}
@@ -71,8 +115,14 @@ type RoundButtonProps = { label: string; icon: IconName; onClick: () => void; di
 
 export function RoundButton({ label, icon, onClick, disabled, plain }: RoundButtonProps) {
   return (
-    <ActionIcon variant={plain ? "transparent" : "filled"} bg={plain ? "transparent" : "var(--soft)"} c="var(--accent)"
-      aria-label={label} onClick={onClick} disabled={disabled}>
+    <ActionIcon
+      variant={plain ? "transparent" : "filled"}
+      bg={plain ? "transparent" : "var(--soft)"}
+      c="var(--accent)"
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+    >
       <Icon name={icon} size={plain ? 18 : 20} />
     </ActionIcon>
   );
@@ -88,7 +138,11 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
     <Alert color="var(--error)" variant="outline" radius={14} className="flex-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>{message}</span>
-        {onRetry && <Button variant="transparent" color="var(--error)" td="underline" onClick={onRetry}>Tentar de novo</Button>}
+        {onRetry && (
+          <Button variant="transparent" color="var(--error)" td="underline" onClick={onRetry}>
+            Tentar de novo
+          </Button>
+        )}
       </div>
     </Alert>
   );
@@ -98,7 +152,10 @@ export function Rows({ rows }: { rows: [string, string][] }) {
   return (
     <ul>
       {rows.map(([label, value], index) => (
-        <li key={index} className="flex justify-between gap-3 border-t border-line py-2 text-sm"><span>{label}</span><span>{value}</span></li>
+        <li key={index} className="flex justify-between gap-3 border-t border-line py-2 text-sm">
+          <span>{label}</span>
+          <span>{value}</span>
+        </li>
       ))}
     </ul>
   );
@@ -106,8 +163,19 @@ export function Rows({ rows }: { rows: [string, string][] }) {
 
 export function FormModal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <Modal opened onClose={onClose} title={title} size={480} radius={22} closeButtonProps={{ "aria-label": "Fechar", size: 44, radius: "xl" }}
-      styles={{ content: { background: "var(--card)" }, header: { background: "var(--card)" }, title: { fontWeight: 700, fontSize: 18 } }}>
+    <Modal
+      opened
+      onClose={onClose}
+      title={title}
+      size={480}
+      radius={22}
+      closeButtonProps={{ "aria-label": "Fechar", size: 44, radius: "xl" }}
+      styles={{
+        content: { background: "var(--card)" },
+        header: { background: "var(--card)" },
+        title: { fontWeight: 700, fontSize: 18 },
+      }}
+    >
       {children}
     </Modal>
   );
@@ -116,8 +184,14 @@ export function FormModal({ title, onClose, children }: { title: string; onClose
 export function FormActions({ label, busy, onCancel }: { label: string; busy: boolean; onCancel?: () => void }) {
   return (
     <div className="flex flex-col gap-2.5 desk:flex-row-reverse">
-      <Button type="submit" className="flex-none desk:self-start" disabled={busy}>{label}</Button>
-      {onCancel && <Button variant="default" className="flex-none" onClick={onCancel}>Cancelar</Button>}
+      <Button type="submit" className="flex-none desk:self-start" disabled={busy}>
+        {label}
+      </Button>
+      {onCancel && (
+        <Button variant="default" className="flex-none" onClick={onCancel}>
+          Cancelar
+        </Button>
+      )}
     </div>
   );
 }

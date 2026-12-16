@@ -1,9 +1,15 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { basalRate, bodyMassIndex, bodyMassLabel, dailyExpenditure, suggestGoal, type BodyData } from "./health.ts";
+import { test } from "node:test";
+import { type BodyData, basalRate, bodyMassIndex, bodyMassLabel, dailyExpenditure, suggestGoal } from "./health.ts";
 
 const makeSut = (changes: Partial<BodyData> = {}): BodyData => ({
-  weightKg: 90, heightCm: 175, age: 30, sex: "masculino", activity: "leve", targetKg: 80, ...changes,
+  weightKg: 90,
+  heightCm: 175,
+  age: 30,
+  sex: "masculino",
+  activity: "leve",
+  targetKg: 80,
+  ...changes,
 });
 
 test("IMC e faixa", () => {

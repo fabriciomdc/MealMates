@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { addDays, kcalPerServing, remainingKcal, sumKcal } from "./calc.ts";
 import { MONTH_PLAN } from "./plan.ts";
 

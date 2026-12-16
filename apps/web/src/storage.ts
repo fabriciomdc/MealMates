@@ -15,7 +15,9 @@ export function useStored<T>(key: string, fallback: T) {
   const value = state.key === key ? state.value : read(key, fallback);
   function set(next: T) {
     setState({ key, value: next });
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {}
   }
   return [value, set] as const;
 }

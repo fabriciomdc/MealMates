@@ -14,7 +14,18 @@ export const theme = createTheme({
   primaryColor: "mealmates",
   primaryShade: { light: 6, dark: 7 },
   colors: {
-    mealmates: ["#ecebff", "#e2e3fb", "#c7d2fe", "#aebdff", "#8ea2ff", "#6f6ae9", "#4f46e5", "#5b5bd6", "#333875", "#241d63"],
+    mealmates: [
+      "#ecebff",
+      "#e2e3fb",
+      "#c7d2fe",
+      "#aebdff",
+      "#8ea2ff",
+      "#6f6ae9",
+      "#4f46e5",
+      "#5b5bd6",
+      "#333875",
+      "#241d63",
+    ],
   },
   components: {
     Button: Button.extend({ defaultProps: { radius: 24, h: 48 } }),

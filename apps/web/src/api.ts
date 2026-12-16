@@ -26,9 +26,15 @@ export function useApi<T>(path: string) {
   useEffect(() => {
     let active = true;
     api<T>(path)
-      .then((data) => { if (active) setState({ path, data, error: "" }); })
-      .catch((e: Error) => { if (active) setState((s) => ({ path, data: s.path === path ? s.data : undefined, error: e.message })); });
-    return () => { active = false; };
+      .then((data) => {
+        if (active) setState({ path, data, error: "" });
+      })
+      .catch((e: Error) => {
+        if (active) setState((s) => ({ path, data: s.path === path ? s.data : undefined, error: e.message }));
+      });
+    return () => {
+      active = false;
+    };
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);

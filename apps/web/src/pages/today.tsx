@@ -1,9 +1,19 @@
 import { Button, NativeSelect, Paper, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
 import {
-  currentMeal, MEAL_LABELS, MEALS, MONTH_PLAN, planPosition, sumKcal, toDateKey,
-  type Entry, type Meal, type PlanItem, type Profile, type Recipe,
+  currentMeal,
+  type Entry,
+  MEAL_LABELS,
+  MEALS,
+  type Meal,
+  MONTH_PLAN,
+  type PlanItem,
+  type Profile,
+  planPosition,
+  type Recipe,
+  sumKcal,
+  toDateKey,
 } from "@mealmates/shared";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { api, useApi, useSave } from "../api.ts";
 import { Avatar } from "../components/avatar.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
@@ -33,7 +43,10 @@ export function Today({ profile }: { profile: Profile }) {
   const suggestion = (meal: Meal) => swaps[meal] ?? MONTH_PLAN[week]![day]!.find((i) => i.meal === meal)!;
 
   const closeOther = () => setOther(false);
-  const savedOther = () => { setOther(false); entries.reload(); };
+  const savedOther = () => {
+    setOther(false);
+    entries.reload();
+  };
 
   async function eat(item: PlanItem) {
     if (await save(() => api("/entries", "POST", { date, ...item }))) entries.reload();
@@ -44,28 +57,64 @@ export function Today({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <Header title="Hoje" subtitle={now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
-        action={desktop && <Button variant="white" c="#2a2e68" onClick={() => setOther(true)}>+ Comi outra coisa</Button>}>
+      <Header
+        title="Hoje"
+        subtitle={now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+        action={
+          desktop && (
+            <Button variant="white" c="#2a2e68" onClick={() => setOther(true)}>
+              + Comi outra coisa
+            </Button>
+          )
+        }
+      >
         {!desktop && <Avatar id={profile.avatar} size={56} />}
       </Header>
       <Content>
         <ErrorNote message={entries.error} onRetry={entries.reload} />
         <ErrorNote message={error} />
-        {!entries.data ? !entries.error && <Loading /> : (
+        {!entries.data ? (
+          !entries.error && <Loading />
+        ) : (
           <div className="flex flex-col gap-2.5 desk:grid desk:grid-cols-[minmax(0,1fr)_320px] desk:items-start desk:gap-4">
             <div className="flex flex-col gap-3.5 desk:order-2">
-              <Paper component="section" radius={22} className="flex items-center gap-4.5 px-4.5 py-3.5 desk:flex-col desk:gap-1.5 desk:p-5 desk:text-center">
-                <svg className="flex-none" width={desktop ? 150 : 104} height={desktop ? 150 : 104} viewBox="0 0 120 120" aria-hidden="true">
+              <Paper
+                component="section"
+                radius={22}
+                className="flex items-center gap-4.5 px-4.5 py-3.5 desk:flex-col desk:gap-1.5 desk:p-5 desk:text-center"
+              >
+                <svg
+                  className="flex-none"
+                  width={desktop ? 150 : 104}
+                  height={desktop ? 150 : 104}
+                  viewBox="0 0 120 120"
+                  aria-hidden="true"
+                >
                   <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" strokeWidth="14" />
                   {total > 0 && (
-                    <circle cx="60" cy="60" r="50" fill="none" stroke="var(--prim)" strokeWidth="14" strokeLinecap="round"
-                      strokeDasharray={`${Math.min(total / profile.dailyGoal, 1) * RING} ${RING}`} transform="rotate(-90 60 60)" />
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="50"
+                      fill="none"
+                      stroke="var(--prim)"
+                      strokeWidth="14"
+                      strokeLinecap="round"
+                      strokeDasharray={`${Math.min(total / profile.dailyGoal, 1) * RING} ${RING}`}
+                      transform="rotate(-90 60 60)"
+                    />
                   )}
                 </svg>
                 <div>
-                  <Text size="13px" c="dimmed">{left >= 0 ? "Ainda restam" : "Passou da meta em"}</Text>
-                  <p><strong className="font-display text-[34px] text-accent">{kcalText(Math.abs(left))}</strong> kcal</p>
-                  <Text size="13px" c="dimmed">{kcalText(total)} de {kcalText(profile.dailyGoal)} consumidas</Text>
+                  <Text size="13px" c="dimmed">
+                    {left >= 0 ? "Ainda restam" : "Passou da meta em"}
+                  </Text>
+                  <p>
+                    <strong className="font-display text-[34px] text-accent">{kcalText(Math.abs(left))}</strong> kcal
+                  </p>
+                  <Text size="13px" c="dimmed">
+                    {kcalText(total)} de {kcalText(profile.dailyGoal)} consumidas
+                  </Text>
                 </div>
               </Paper>
             </div>
@@ -73,68 +122,142 @@ export function Today({ profile }: { profile: Profile }) {
             <div className="flex flex-col gap-2.5">
               {MEALS.map((meal) => {
                 if (done.has(meal)) {
-                  return list.filter((e) => e.meal === meal).map((e) => (
-                    <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done>
-                      <RoundButton plain icon="close" label={`Remover ${e.name}`} disabled={busy} onClick={() => remove(e.id)} />
-                    </MealRow>
-                  ));
+                  return list
+                    .filter((e) => e.meal === meal)
+                    .map((e) => (
+                      <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done>
+                        <RoundButton
+                          plain
+                          icon="close"
+                          label={`Remover ${e.name}`}
+                          disabled={busy}
+                          onClick={() => remove(e.id)}
+                        />
+                      </MealRow>
+                    ));
                 }
                 const item = suggestion(meal);
                 if (meal !== highlight) {
                   return (
                     <MealRow key={meal} meal={meal} name={item.name} kcal={item.kcal}>
-                      <RoundButton plain icon="plus" label={`Comi ${item.name}`} disabled={busy} onClick={() => eat(item)} />
+                      <RoundButton
+                        plain
+                        icon="plus"
+                        label={`Comi ${item.name}`}
+                        disabled={busy}
+                        onClick={() => eat(item)}
+                      />
                     </MealRow>
                   );
                 }
                 return (
-                  <Paper key={meal} className="flex flex-col gap-2.5 !border-2 !border-prim !bg-soft px-3.5 py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4 desk:p-5">
+                  <Paper
+                    key={meal}
+                    className="flex flex-col gap-2.5 !border-2 !border-prim !bg-soft px-3.5 py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4 desk:p-5"
+                  >
                     <div className="flex items-center gap-2.5 desk:flex-[1_1_240px]">
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <Text size="13px" c="dimmed">{MEAL_LABELS[meal]} · agora</Text>
-                        <Text fw={700} className="!text-sm desk:!text-xl">{item.name}</Text>
+                        <Text size="13px" c="dimmed">
+                          {MEAL_LABELS[meal]} · agora
+                        </Text>
+                        <Text fw={700} className="!text-sm desk:!text-xl">
+                          {item.name}
+                        </Text>
                       </div>
-                      <Text size="13px" fw={700} c="var(--accent)">{item.kcal} kcal</Text>
+                      <Text size="13px" fw={700} c="var(--accent)">
+                        {item.kcal} kcal
+                      </Text>
                     </div>
                     <div className="grid grid-cols-[2fr_1fr] gap-2 desk:flex">
-                      <Button disabled={busy} onClick={() => eat(item)}>Comi isso</Button>
-                      <Button variant="default" onClick={() => setSwapping(meal)}>Trocar</Button>
+                      <Button disabled={busy} onClick={() => eat(item)}>
+                        Comi isso
+                      </Button>
+                      <Button variant="default" onClick={() => setSwapping(meal)}>
+                        Trocar
+                      </Button>
                     </div>
                   </Paper>
                 );
               })}
 
-              {!desktop && (other
-                ? <OtherFood date={date} initialMeal={highlight ?? "lanche"} onClose={closeOther} onSaved={savedOther} />
-                : <Button variant="default" className="flex-none" onClick={() => setOther(true)}>+ Comi outra coisa</Button>)}
+              {!desktop &&
+                (other ? (
+                  <OtherFood
+                    date={date}
+                    initialMeal={highlight ?? "lanche"}
+                    onClose={closeOther}
+                    onSaved={savedOther}
+                  />
+                ) : (
+                  <Button variant="default" className="flex-none" onClick={() => setOther(true)}>
+                    + Comi outra coisa
+                  </Button>
+                ))}
             </div>
           </div>
         )}
         {desktop && other && (
           <FormModal title="Comi outra coisa" onClose={closeOther}>
-            <OtherFood modal date={date} initialMeal={highlight ?? "lanche"} onClose={closeOther} onSaved={savedOther} />
+            <OtherFood
+              modal
+              date={date}
+              initialMeal={highlight ?? "lanche"}
+              onClose={closeOther}
+              onSaved={savedOther}
+            />
           </FormModal>
         )}
         {swapping && (
-          <SwapSheet meal={swapping} current={suggestion(swapping).name} onClose={() => setSwapping(undefined)}
-            onPick={(item) => { setSwaps({ ...swaps, [swapping]: item }); setSwapping(undefined); }} />
+          <SwapSheet
+            meal={swapping}
+            current={suggestion(swapping).name}
+            onClose={() => setSwapping(undefined)}
+            onPick={(item) => {
+              setSwaps({ ...swaps, [swapping]: item });
+              setSwapping(undefined);
+            }}
+          />
         )}
       </Content>
     </>
   );
 }
 
-function MealRow({ meal, name, kcal, done, children }: { meal: Meal; name: string; kcal: number; done?: boolean; children: ReactNode }) {
+function MealRow({
+  meal,
+  name,
+  kcal,
+  done,
+  children,
+}: {
+  meal: Meal;
+  name: string;
+  kcal: number;
+  done?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Paper className="flex items-center gap-2.5 px-3.5 py-3 desk:min-h-19 desk:gap-3.5 desk:px-4">
-      <ThemeIcon size={28} radius="xl" variant={done ? "filled" : "outline"} role={done ? "img" : undefined} aria-label={done ? "feito" : undefined}>
+      <ThemeIcon
+        size={28}
+        radius="xl"
+        variant={done ? "filled" : "outline"}
+        role={done ? "img" : undefined}
+        aria-label={done ? "feito" : undefined}
+      >
         {done && <Icon name="check" size={16} />}
       </ThemeIcon>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Text size="13px" c="dimmed">{MEAL_LABELS[meal]}</Text>
-        <Text size="sm" fw={700}>{name}</Text>
+        <Text size="13px" c="dimmed">
+          {MEAL_LABELS[meal]}
+        </Text>
+        <Text size="sm" fw={700}>
+          {name}
+        </Text>
       </div>
-      <Text size="13px" fw={700} c="var(--accent)" className="whitespace-nowrap">{kcal} kcal</Text>
+      <Text size="13px" fw={700} c="var(--accent)" className="whitespace-nowrap">
+        {kcal} kcal
+      </Text>
       {children}
     </Paper>
   );
@@ -168,12 +291,52 @@ function OtherFood({ date, initialMeal, onSaved, onClose, modal }: OtherFoodProp
 
   const form = (
     <form className="flex flex-col gap-2.5" onSubmit={add}>
-      <NativeSelect label="Refeição" value={meal} onChange={(e) => setMeal(e.target.value as Meal)} data={MEALS.map((m) => ({ value: m, label: MEAL_LABELS[m] }))} />
-      <NativeSelect label="Receita" value={recipeId} onChange={(e) => pick(e.target.value, portions)}
-        data={[{ value: "", label: "Nenhuma, vou digitar" }, ...(recipes.data ?? []).map((r) => ({ value: String(r.id), label: `${r.name} · ${r.kcalPerServing} kcal` }))]} />
-      {recipeId && <TextInput label="Porções" type="number" inputMode="decimal" min="0.5" step="0.5" value={portions} onChange={(e) => pick(recipeId, e.target.value)} />}
-      <TextInput label="O que você comeu" value={name} onChange={(e) => setName(e.target.value)} required withAsterisk={false} maxLength={120} />
-      <TextInput label="Calorias" type="number" inputMode="numeric" min="0" max="10000" step="1" value={kcal} onChange={(e) => setKcal(e.target.value)} required withAsterisk={false} />
+      <NativeSelect
+        label="Refeição"
+        value={meal}
+        onChange={(e) => setMeal(e.target.value as Meal)}
+        data={MEALS.map((m) => ({ value: m, label: MEAL_LABELS[m] }))}
+      />
+      <NativeSelect
+        label="Receita"
+        value={recipeId}
+        onChange={(e) => pick(e.target.value, portions)}
+        data={[
+          { value: "", label: "Nenhuma, vou digitar" },
+          ...(recipes.data ?? []).map((r) => ({ value: String(r.id), label: `${r.name} · ${r.kcalPerServing} kcal` })),
+        ]}
+      />
+      {recipeId && (
+        <TextInput
+          label="Porções"
+          type="number"
+          inputMode="decimal"
+          min="0.5"
+          step="0.5"
+          value={portions}
+          onChange={(e) => pick(recipeId, e.target.value)}
+        />
+      )}
+      <TextInput
+        label="O que você comeu"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        required
+        withAsterisk={false}
+        maxLength={120}
+      />
+      <TextInput
+        label="Calorias"
+        type="number"
+        inputMode="numeric"
+        min="0"
+        max="10000"
+        step="1"
+        value={kcal}
+        onChange={(e) => setKcal(e.target.value)}
+        required
+        withAsterisk={false}
+      />
       <ErrorNote message={error || recipes.error} />
       <FormActions label="Adicionar" busy={busy} onCancel={onClose} />
     </form>
@@ -182,8 +345,13 @@ function OtherFood({ date, initialMeal, onSaved, onClose, modal }: OtherFoodProp
   if (modal) return form;
 
   return (
-    <Paper className="flex flex-col gap-2.5 px-3.5 py-3" ref={(el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest" })}>
-      <Title order={2} fz={16}>Comi outra coisa</Title>
+    <Paper
+      className="flex flex-col gap-2.5 px-3.5 py-3"
+      ref={(el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest" })}
+    >
+      <Title order={2} fz={16}>
+        Comi outra coisa
+      </Title>
       {form}
     </Paper>
   );

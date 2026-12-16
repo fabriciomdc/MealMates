@@ -1,4 +1,4 @@
-import { MEALS, MONTH_PLAN, type Meal, type PlanItem } from "./plan.ts";
+import { MEALS, type Meal, MONTH_PLAN, type PlanItem } from "./plan.ts";
 
 export function planPosition(date: Date): { week: number; day: number } {
   return { week: Math.floor((date.getDate() - 1) / 7) % MONTH_PLAN.length, day: (date.getDay() + 6) % 7 };

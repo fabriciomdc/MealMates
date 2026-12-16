@@ -10,7 +10,9 @@ type GoogleId = {
   renderButton(parent: HTMLElement, options: Record<string, unknown>): void;
 };
 declare global {
-  interface Window { google?: { accounts: { id: GoogleId } } }
+  interface Window {
+    google?: { accounts: { id: GoogleId } };
+  }
 }
 
 const GSI = "https://accounts.google.com/gsi/client";
@@ -30,8 +32,18 @@ export function Login({ onDone }: { onDone: () => void }) {
     function render() {
       const id = window.google?.accounts.id;
       if (!id || !button.current) return;
-      id.initialize({ client_id: clientId!, callback: (r) => void enter("/auth/google", { credential: r.credential }) });
-      id.renderButton(button.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: "pt-BR", width: 280 });
+      id.initialize({
+        client_id: clientId!,
+        callback: (r) => void enter("/auth/google", { credential: r.credential }),
+      });
+      id.renderButton(button.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        locale: "pt-BR",
+        width: 280,
+      });
     }
     if (window.google) return render();
     const script = document.createElement("script");
@@ -39,7 +51,9 @@ export function Login({ onDone }: { onDone: () => void }) {
     script.async = true;
     script.onload = render;
     document.head.append(script);
-    return () => { script.onload = null; };
+    return () => {
+      script.onload = null;
+    };
   }, [clientId]);
 
   return (
@@ -54,11 +68,19 @@ export function Login({ onDone }: { onDone: () => void }) {
         <ErrorNote message={config.error} onRetry={config.reload} />
         <ErrorNote message={error} />
         <div ref={button} className="min-h-11 [color-scheme:light]" />
-        {config.data && !clientId && <Text size="13px" c="dimmed">O login com Google ainda não foi configurado.</Text>}
-        {config.data?.devLogin && (
-          <Button variant="default" className="flex-none" disabled={busy} onClick={() => enter("/auth/dev", {})}>Entrar em modo de desenvolvimento</Button>
+        {config.data && !clientId && (
+          <Text size="13px" c="dimmed">
+            O login com Google ainda não foi configurado.
+          </Text>
         )}
-        <Text size="13px" c="dimmed">Acesso só para contas convidadas</Text>
+        {config.data?.devLogin && (
+          <Button variant="default" className="flex-none" disabled={busy} onClick={() => enter("/auth/dev", {})}>
+            Entrar em modo de desenvolvimento
+          </Button>
+        )}
+        <Text size="13px" c="dimmed">
+          Acesso só para contas convidadas
+        </Text>
       </div>
     </main>
   );

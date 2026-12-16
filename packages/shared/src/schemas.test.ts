@@ -1,9 +1,16 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { recipeInput } from "./schemas.ts";
 
 const makeSut = (changes: Record<string, unknown> = {}) =>
-  recipeInput.safeParse({ name: "Panqueca", category: "Doces", servings: 2, ingredients: [], kcalPerServing: 200, ...changes });
+  recipeInput.safeParse({
+    name: "Panqueca",
+    category: "Doces",
+    servings: 2,
+    ingredients: [],
+    kcalPerServing: 200,
+    ...changes,
+  });
 
 test("detalhes da receita são opcionais", () => {
   const result = makeSut();

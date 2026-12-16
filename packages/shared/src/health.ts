@@ -19,8 +19,7 @@ export type BodyData = {
 };
 
 export type GoalSuggestion =
-  | { status: "ok"; kcal: number; weeks: number | null }
-  | { status: "minor" | "underweight-target" };
+  { status: "ok"; kcal: number; weeks: number | null } | { status: "minor" | "underweight-target" };
 
 export function bodyMassIndex(weightKg: number, heightCm: number): number {
   return Math.round((weightKg / (heightCm / 100) ** 2) * 10) / 10;
@@ -47,12 +46,14 @@ export function suggestGoal(data: BodyData): GoalSuggestion | null {
   const basal = basalRate(data);
   const expenditure = dailyExpenditure(data);
   const { weightKg, targetKg, heightCm, age } = data;
-  if (basal == null || expenditure == null || weightKg == null || targetKg == null || heightCm == null || age == null) return null;
+  if (basal == null || expenditure == null || weightKg == null || targetKg == null || heightCm == null || age == null)
+    return null;
   if (age < ADULT_AGE) return { status: "minor" };
   if (bodyMassIndex(targetKg, heightCm) < HEALTHY_BMI) return { status: "underweight-target" };
 
   const difference = targetKg - weightKg;
-  const wanted = difference < 0 ? Math.max(expenditure - DEFICIT, basal) : difference > 0 ? expenditure + SURPLUS : expenditure;
+  const wanted =
+    difference < 0 ? Math.max(expenditure - DEFICIT, basal) : difference > 0 ? expenditure + SURPLUS : expenditure;
   const kcal = Math.min(MAX_GOAL, Math.max(MIN_GOAL, wanted));
   const change = difference < 0 ? expenditure - kcal : kcal - expenditure;
   const weeks = difference !== 0 && change > 0 ? Math.ceil((Math.abs(difference) * KCAL_PER_KG) / (change * 7)) : null;

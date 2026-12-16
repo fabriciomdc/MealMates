@@ -5,7 +5,7 @@ import { and, asc, between, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
-import { authRoutes, requireSession, sameOrigin, type AppEnv } from "./auth.ts";
+import { type AppEnv, authRoutes, requireSession, sameOrigin } from "./auth.ts";
 
 const idParam = zValidator("param", z.object({ id: z.coerce.number().int().positive() }));
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -16,12 +16,18 @@ app.route("/auth", authRoutes);
 app.use("*", requireSession);
 
 app.get("/me", async (c) => {
-  const [profile] = await drizzle(c.env.DB).select().from(profiles).where(eq(profiles.id, c.get("profileId")));
+  const [profile] = await drizzle(c.env.DB)
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, c.get("profileId")));
   return c.json(profile);
 });
 
 app.put("/me", zValidator("json", profileInput), async (c) => {
-  await drizzle(c.env.DB).update(profiles).set(c.req.valid("json")).where(eq(profiles.id, c.get("profileId")));
+  await drizzle(c.env.DB)
+    .update(profiles)
+    .set(c.req.valid("json"))
+    .where(eq(profiles.id, c.get("profileId")));
   return c.json({ ok: true });
 });
 
@@ -35,7 +41,9 @@ app.get("/entries", zValidator("query", z.object({ date })), async (c) => {
 });
 
 app.post("/entries", zValidator("json", entryInput), async (c) => {
-  await drizzle(c.env.DB).insert(entries).values({ ...c.req.valid("json"), profileId: c.get("profileId") });
+  await drizzle(c.env.DB)
+    .insert(entries)
+    .values({ ...c.req.valid("json"), profileId: c.get("profileId") });
   return c.json({ ok: true }, 201);
 });
 
@@ -77,7 +85,9 @@ app.put("/recipes/:id", idParam, zValidator("json", recipeInput), async (c) => {
 });
 
 app.delete("/recipes/:id", idParam, async (c) => {
-  await drizzle(c.env.DB).delete(recipes).where(eq(recipes.id, c.req.valid("param").id));
+  await drizzle(c.env.DB)
+    .delete(recipes)
+    .where(eq(recipes.id, c.req.valid("param").id));
   return c.json({ ok: true });
 });
 

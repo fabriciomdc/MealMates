@@ -5,12 +5,12 @@ import { api, SIGNED_OUT, useApi } from "./api.ts";
 import { Avatar } from "./components/avatar.tsx";
 import { LogoMark } from "./components/logo.tsx";
 import { ErrorNote, Icon } from "./components/ui.tsx";
+import { theme as mantineTheme } from "./mantine-theme.ts";
 import { Login } from "./pages/login.tsx";
 import { Plan } from "./pages/plan.tsx";
 import { ProfilePage } from "./pages/profile-page.tsx";
 import { Recipes } from "./pages/recipes.tsx";
 import { Today } from "./pages/today.tsx";
-import { theme as mantineTheme } from "./mantine-theme.ts";
 import { useTheme } from "./theme.ts";
 
 const TABS = ["Hoje", "Plano", "Receitas", "Perfil"] as const;
@@ -35,7 +35,15 @@ function Session({ theme, onTheme }: Pick<HomeProps, "theme" | "onTheme">) {
     return () => window.removeEventListener(SIGNED_OUT, leave);
   }, []);
 
-  if (signedOut) return <Login onDone={() => { setSignedOut(false); setSession((s) => s + 1); }} />;
+  if (signedOut)
+    return (
+      <Login
+        onDone={() => {
+          setSignedOut(false);
+          setSession((s) => s + 1);
+        }}
+      />
+    );
 
   async function logout() {
     await api("/auth/logout", "POST", {});
@@ -70,7 +78,10 @@ function Home(props: HomeProps) {
       <nav className="flex gap-1 border-t border-line bg-card px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] desk:-order-1 desk:w-58 desk:flex-none desk:flex-col desk:overflow-y-auto desk:border-t-0 desk:border-r desk:px-3.5 desk:py-[22px]">
         <div className="hidden items-center gap-2.5 px-1.5 pb-3.5 desk:flex">
           <LogoMark width={44} />
-          <span className="font-display text-2xl font-bold"><span className="text-[var(--word1)]">meal</span><span className="text-[var(--word2)]">mates</span></span>
+          <span className="font-display text-2xl font-bold">
+            <span className="text-[var(--word1)]">meal</span>
+            <span className="text-[var(--word2)]">mates</span>
+          </span>
         </div>
         {TABS.map((t) => (
           <UnstyledButton
@@ -83,7 +94,11 @@ function Home(props: HomeProps) {
             {t}
           </UnstyledButton>
         ))}
-        <UnstyledButton onClick={() => setTab("Perfil")} aria-label="Abrir meu perfil" className="mt-auto hidden items-center gap-2.5 rounded-[18px] border border-line p-2.5 desk:flex">
+        <UnstyledButton
+          onClick={() => setTab("Perfil")}
+          aria-label="Abrir meu perfil"
+          className="mt-auto hidden items-center gap-2.5 rounded-[18px] border border-line p-2.5 desk:flex"
+        >
           <Avatar id={profile.avatar} size={44} />
           <span className="flex min-w-0 flex-col">
             <strong className="truncate text-sm">{profile.name}</strong>
