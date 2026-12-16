@@ -69,6 +69,15 @@ app.post("/recipes", zValidator("json", recipeInput), async (c) => {
   return c.json({ ok: true }, 201);
 });
 
+app.put("/recipes/:id", idParam, zValidator("json", recipeInput), async (c) => {
+  const input = c.req.valid("json");
+  await drizzle(c.env.DB)
+    .update(recipes)
+    .set({ ...input, kcalPerServing: input.kcalPerServing ?? kcalPerServing(input.ingredients, input.servings) })
+    .where(eq(recipes.id, c.req.valid("param").id));
+  return c.json({ ok: true });
+});
+
 app.delete("/recipes/:id", idParam, async (c) => {
   await drizzle(c.env.DB).delete(recipes).where(eq(recipes.id, c.req.valid("param").id));
   return c.json({ ok: true });

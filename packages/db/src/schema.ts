@@ -8,6 +8,7 @@ export const profiles = sqliteTable("profiles", {
   age: integer("age"),
   heightCm: integer("height_cm"),
   targetKg: real("target_kg"),
+  sex: text("sex", { enum: ["feminino", "masculino"] }),
   activity: text("activity", { enum: ["sedentario", "leve", "moderado"] }),
   avatar: text("avatar", { enum: ["ele", "ela"] }).notNull().default("ele"),
 }, (t) => [uniqueIndex("profiles_email").on(t.email)]);
@@ -19,6 +20,9 @@ export const recipes = sqliteTable("recipes", {
   servings: integer("servings").notNull(),
   ingredients: text("ingredients", { mode: "json" }).$type<{ name: string; kcal: number }[]>().notNull(),
   kcalPerServing: integer("kcal_per_serving").notNull(),
+  preparation: text("preparation"),
+  prepMinutes: integer("prep_minutes"),
+  notes: text("notes"),
 });
 
 export const entries = sqliteTable(

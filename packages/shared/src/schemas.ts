@@ -4,6 +4,8 @@ import { MEALS } from "./plan.ts";
 export const RECIPE_CATEGORIES = ["Pratos", "Lanches", "Patês", "Molhos", "Doces"] as const;
 export const ACTIVITIES = ["sedentario", "leve", "moderado"] as const;
 export const AVATARS = ["ele", "ela"] as const;
+export const SEXES = ["feminino", "masculino"] as const;
+export type Sex = (typeof SEXES)[number];
 export type RecipeCategory = (typeof RECIPE_CATEGORIES)[number];
 export type Activity = (typeof ACTIVITIES)[number];
 export type AvatarId = (typeof AVATARS)[number];
@@ -21,6 +23,9 @@ export const recipeInput = z
     servings: z.number().int().min(1).max(100),
     ingredients: z.array(z.object({ name, kcal })).max(60),
     kcalPerServing: kcal.optional(),
+    preparation: z.string().trim().max(5000).nullable().default(null),
+    prepMinutes: z.number().int().min(1).max(1440).nullable().default(null),
+    notes: z.string().trim().max(1000).nullable().default(null),
   })
   .refine((r) => r.kcalPerServing !== undefined || r.ingredients.length > 0, {
     message: "Informe os ingredientes ou as calorias por porção",
@@ -33,6 +38,7 @@ export const profileInput = z.object({
   heightCm: z.number().int().min(100).max(250).nullable(),
   targetKg: z.number().min(30).max(400).nullable(),
   activity: z.enum(ACTIVITIES).nullable(),
+  sex: z.enum(SEXES).nullable(),
   avatar: z.enum(AVATARS),
 });
 
@@ -52,6 +58,9 @@ export type Recipe = {
   servings: number;
   ingredients: { name: string; kcal: number }[];
   kcalPerServing: number;
+  preparation: string | null;
+  prepMinutes: number | null;
+  notes: string | null;
 };
 export type Weight = WeightInput & { id: number; profileId: number };
 export type DayTotal = { date: string; kcal: number };

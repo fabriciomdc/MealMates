@@ -1,14 +1,16 @@
 import { ActionIcon, Button, NativeSelect, Paper, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
-import { ACTIVITIES, addDays, AVATARS, toDateKey, type Activity, type DayTotal, type Profile, type Weight } from "@mealmates/shared";
+import { ACTIVITIES, addDays, AVATARS, SEXES, toDateKey, type Activity, type Sex, type DayTotal, type Profile, type Weight } from "@mealmates/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, useApi, useSave } from "../api.ts";
+import { Appearance } from "../components/appearance.tsx";
 import { Avatar } from "../components/Avatar.tsx";
-import { Choices, Content, ErrorNote, FormActions, FormModal, Header, Icon, Rows } from "../components/ui.tsx";
+import { BodyEstimates, GoalEstimate } from "../components/estimates.tsx";
+import { Content, ErrorNote, FormActions, FormModal, Header, Icon, Rows } from "../components/ui.tsx";
 import type { Theme } from "../theme.ts";
 import { useDesktop } from "../use-desktop.ts";
 
 const ACTIVITY_LABELS: Record<Activity, string> = { sedentario: "Sedentário", leve: "Leve (caminhada)", moderado: "Moderado (caminhada e natação)" };
-const THEMES: [Theme, string][] = [["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]];
+const SEX_LABELS: Record<Sex, string> = { feminino: "Feminino", masculino: "Masculino" };
 const VIEWS = ["Informações pessoais", "Metas", "Peso e progresso", "Aparência"] as const;
 type View = (typeof VIEWS)[number];
 
@@ -38,10 +40,10 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
           <ActionIcon variant="transparent" c="white" aria-label="Voltar ao perfil" onClick={() => setView(undefined)}><Icon name="back" /></ActionIcon>
         </Header>
         <Content>
-          {view === "Informações pessoais" && <Details profile={profile} onSaved={onSaved} />}
-          {view === "Metas" && <Goals profile={profile} onSaved={onSaved} />}
+          {view === "Informações pessoais" && <><Details profile={profile} onSaved={onSaved} /><BodyEstimates profile={profile} weightKg={weights.data?.[0]?.kg ?? null} /></>}
+          {view === "Metas" && <><Goals key={profile.dailyGoal} profile={profile} onSaved={onSaved} /><GoalEstimate profile={profile} weightKg={weights.data?.[0]?.kg ?? null} onSaved={onSaved} /></>}
           {view === "Peso e progresso" && <><Paper className="px-3.5 py-3"><WeightForm weights={weights} /></Paper><History /></>}
-          {view === "Aparência" && <Choices cols={3} value={theme} onChange={onTheme} options={THEMES} />}
+          {view === "Aparência" && <Paper className="px-3.5 py-3"><Appearance theme={theme} onTheme={onTheme} /></Paper>}
         </Content>
       </>
     );
@@ -82,14 +84,16 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
 
             {section === "Informações pessoais" && (
               <Section title={section} hint="Dados usados no seu perfil">
-                <Facts items={[["Nome", profile.name], ["E-mail", profile.email], ["Idade", show(profile.age, "anos")], ["Altura", show(profile.heightCm, "cm")], ["Nível de atividade", profile.activity ? ACTIVITY_LABELS[profile.activity] : "Não informado"]]} />
+                <Facts items={[["Nome", profile.name], ["E-mail", profile.email], ["Idade", show(profile.age, "anos")], ["Altura", show(profile.heightCm, "cm")], ["Sexo", profile.sex ? SEX_LABELS[profile.sex] : "Não informado"], ["Nível de atividade", profile.activity ? ACTIVITY_LABELS[profile.activity] : "Não informado"]]} />
                 <Button className="flex-none self-start" onClick={() => setEditing("info")}>Editar informações</Button>
+                <BodyEstimates profile={profile} weightKg={lastWeight ?? null} />
               </Section>
             )}
             {section === "Metas" && (
               <Section title={section} hint="Quanto comer por dia e onde você quer chegar">
                 <Facts items={[["Meta diária", show(profile.dailyGoal, "kcal")], ["Peso desejado", profile.targetKg == null ? "Não informado" : show(profile.targetKg, "kg")]]} />
                 <Button className="flex-none self-start" onClick={() => setEditing("goals")}>Editar metas</Button>
+                <GoalEstimate profile={profile} weightKg={lastWeight ?? null} onSaved={onSaved} />
               </Section>
             )}
             {section === "Peso e progresso" && (
@@ -106,7 +110,7 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
             )}
             {section === "Aparência" && (
               <Section title={section} hint="Escolha o tema do aplicativo">
-                <Choices cols={3} value={theme} onChange={onTheme} options={THEMES} />
+                <div className="max-w-80"><Appearance theme={theme} onTheme={onTheme} /></div>
               </Section>
             )}
           </div>
@@ -187,10 +191,11 @@ function Details({ profile, onSaved, onClose }: { profile: Profile; onSaved: () 
   const [age, setAge] = useState(String(profile.age ?? ""));
   const [height, setHeight] = useState(String(profile.heightCm ?? ""));
   const [activity, setActivity] = useState(profile.activity ?? "");
+  const [sex, setSex] = useState(profile.sex ?? "");
   const [avatar, setAvatar] = useState(profile.avatar);
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={(e) => form.submit(e, { name, age: num(age), heightCm: num(height), activity: (activity || null) as Activity | null, avatar })}>
+    <form className="flex flex-col gap-3" onSubmit={(e) => form.submit(e, { name, age: num(age), heightCm: num(height), activity: (activity || null) as Activity | null, sex: (sex || null) as Sex | null, avatar })}>
       <div className="flex justify-center gap-4.5">
         {AVATARS.map((a, i) => (
           <UnstyledButton key={a} className={`rounded-full border-[3px] p-1 ${a === avatar ? "border-prim" : "border-transparent"}`} aria-pressed={a === avatar} aria-label={`Avatar ${i + 1}`} onClick={() => setAvatar(a)}>
@@ -203,6 +208,8 @@ function Details({ profile, onSaved, onClose }: { profile: Profile; onSaved: () 
         <TextInput label="E-mail" value={profile.email} readOnly />
         <TextInput label="Idade" type="number" inputMode="numeric" min="14" max="110" value={age} onChange={(e) => setAge(e.target.value)} />
         <TextInput label="Altura (cm)" type="number" inputMode="numeric" min="100" max="250" value={height} onChange={(e) => setHeight(e.target.value)} />
+        <NativeSelect label="Sexo (usado no cálculo do basal)" value={sex} onChange={(e) => setSex(e.target.value as Sex | "")}
+          data={[{ value: "", label: "Não informado" }, ...SEXES.map((s) => ({ value: s, label: SEX_LABELS[s] }))]} />
         <NativeSelect label="Nível de atividade" value={activity} onChange={(e) => setActivity(e.target.value as Activity | "")}
           data={[{ value: "", label: "Não informado" }, ...ACTIVITIES.map((a) => ({ value: a, label: ACTIVITY_LABELS[a] }))]} />
       </div>
