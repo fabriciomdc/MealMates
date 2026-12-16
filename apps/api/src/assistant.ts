@@ -71,6 +71,10 @@ async function generate(c: { key: string; model: string }, contents: Content[], 
   } catch {
     throw new Error("Não consegui falar com o Gemini agora. Tente de novo.");
   }
+  if (!res.ok) {
+    const failure = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+    console.error("Gemini", res.status, failure?.error?.message ?? "sem detalhe");
+  }
   if (res.status === 429) throw new Error("O limite gratuito do Gemini acabou por agora. Tente mais tarde.");
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     throw new Error("O Gemini recusou o pedido. Confira a chave (GEMINI_API_KEY) e o modelo (GEMINI_MODEL).");
