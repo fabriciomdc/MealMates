@@ -12,13 +12,9 @@ const IDEAS = [
   "Crie uma receita de patê de frango",
 ];
 
-export function Assistant({
-  messages,
-  onMessages,
-}: {
-  messages: ChatMessage[];
-  onMessages: (m: ChatMessage[]) => void;
-}) {
+type Props = { messages: ChatMessage[]; onMessages: (m: ChatMessage[]) => void; onChanged: () => void };
+
+export function Assistant({ messages, onMessages, onChanged }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,11 +31,12 @@ export function Assistant({
     setBusy(true);
     setError("");
     try {
-      const res = await api<{ reply: string }>("/assistant", "POST", {
+      const res = await api<{ reply: string; changed: boolean }>("/assistant", "POST", {
         today: toDateKey(new Date()),
         messages: next.slice(-20),
       });
       onMessages([...next, { role: "assistant", text: res.reply }]);
+      if (res.changed) onChanged();
     } catch (e) {
       setError((e as Error).message);
     } finally {

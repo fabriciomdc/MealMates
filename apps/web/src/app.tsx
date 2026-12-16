@@ -75,7 +75,7 @@ function Home(props: HomeProps) {
         {tab === "Hoje" && <Today profile={profile} />}
         {tab === "Plano" && <Plan goal={profile.dailyGoal} />}
         {tab === "Receitas" && <Recipes />}
-        {tab === "Assistente" && <Assistant messages={chat} onMessages={setChat} />}
+        {tab === "Assistente" && <Assistant messages={chat} onMessages={setChat} onChanged={reload} />}
         {tab === "Perfil" && <ProfilePage profile={profile} onSaved={reload} {...props} />}
       </main>
       <nav className="flex gap-1 border-t border-line bg-card px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] desk:-order-1 desk:w-58 desk:flex-none desk:flex-col desk:overflow-y-auto desk:border-t-0 desk:border-r desk:px-3.5 desk:py-[22px]">

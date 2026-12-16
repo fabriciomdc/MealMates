@@ -1,23 +1,30 @@
 import { entries, profiles, recipes, weights } from "@mealmates/db";
 import {
+  AVATARS,
   addDays,
+  applySwaps,
   entryInput,
   kcalPerServing,
   MEAL_LABELS,
   MEALS,
   MONTH_PLAN,
+  planKey,
   planOptions,
   planPosition,
   profileInput,
   RECIPE_CATEGORIES,
   recipeInput,
+  SEXES,
+  SWAP_SCOPES,
   sumKcal,
+  swapInput,
   weightInput,
 } from "@mealmates/shared";
 import { and, asc, between, desc, eq, like, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { z } from "zod";
 import type { ToolDef } from "./rpc.ts";
+import { listSwaps, saveSwaps } from "./swaps.ts";
 
 export type Ctx = { db: DrizzleD1Database; profileId: number; today: string };
 
@@ -69,14 +76,25 @@ async function getProfile(ctx: Ctx) {
     heightCm: p.heightCm,
     targetKg: p.targetKg,
     activity: p.activity,
+    sex: p.sex,
+    avatar: p.avatar,
   };
+}
+
+function planFor(day: string) {
+  const { week, day: weekday } = planPosition(dayDate(day));
+  return { week, weekday, items: MONTH_PLAN[week]![weekday]! };
+}
+
+async function suggestedMenu(ctx: Ctx, day: string) {
+  return applySwaps(planFor(day).items, await listSwaps(ctx, "day"), day);
 }
 
 export const tools: ToolDef<Ctx>[] = [
   {
     name: "get_profile",
     description:
-      "Dados do perfil de quem está logado: nome, meta diária de calorias, idade, altura, peso-alvo e atividade.",
+      "Dados do perfil de quem está logado: nome, meta diária de calorias, idade, altura, peso-alvo, sexo, avatar e atividade.",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     run: (_a, ctx) => getProfile(ctx),
@@ -91,25 +109,35 @@ export const tools: ToolDef<Ctx>[] = [
       age: { type: ["integer", "null"] },
       heightCm: { type: ["integer", "null"] },
       targetKg: { type: ["number", "null"] },
+      sex: { type: ["string", "null"], enum: [...SEXES, null] },
+      avatar: { type: "string", enum: [...AVATARS] },
       activity: { type: ["string", "null"], enum: ["sedentario", "leve", "moderado", null] },
     }),
     annotations: { idempotentHint: true },
     run: async (args, ctx) => {
-      const patch = profileInput.omit({ avatar: true }).partial().parse(args);
+      const patch = profileInput.partial().parse(args);
       if (Object.keys(patch).length) await ctx.db.update(profiles).set(patch).where(eq(profiles.id, ctx.profileId));
       return getProfile(ctx);
     },
   },
   {
     name: "get_day",
-    description: "Refeições registradas em um dia, total de calorias e quanto falta para a meta. Sem data, usa hoje.",
+    description:
+      "Refeições registradas em um dia (items), o cardápio sugerido na tela Hoje (suggested), o total comido e quanto falta para a meta. Sem data, usa hoje.",
     inputSchema: obj({ date: dateProp }),
     annotations: { readOnlyHint: true },
     run: async (args, ctx) => {
       const day = z.object({ date: date.optional() }).parse(args).date ?? ctx.today;
       const items = await dayEntries(ctx, day);
       const { dailyGoal } = await getProfile(ctx);
-      return { date: day, items, totalKcal: sumKcal(items), dailyGoal, remainingKcal: dailyGoal - sumKcal(items) };
+      return {
+        date: day,
+        items,
+        suggested: await suggestedMenu(ctx, day),
+        totalKcal: sumKcal(items),
+        dailyGoal,
+        remainingKcal: dailyGoal - sumKcal(items),
+      };
     },
   },
   {
@@ -230,6 +258,76 @@ export const tools: ToolDef<Ctx>[] = [
     },
   },
   {
+    name: "update_recipe",
+    description:
+      "Edita uma receita pelo id, alterando só os campos enviados. A receita é compartilhada. Ao enviar ingredients, envie a lista completa.",
+    inputSchema: obj(
+      {
+        id: { type: "integer" },
+        name: str,
+        category: { type: "string", enum: [...RECIPE_CATEGORIES] },
+        servings: { type: "integer" },
+        ingredients: ingredientsProp,
+        kcalPerServing: { type: "integer" },
+        preparation: { type: ["string", "null"], description: "Modo de preparo" },
+        prepMinutes: { type: ["integer", "null"] },
+        notes: { type: ["string", "null"], description: "Dicas e observações" },
+      },
+      ["id"],
+    ),
+    run: async (args, ctx) => {
+      const { id: recipeId, ...patch } = z.object({ id }).passthrough().parse(args);
+      const [current] = await ctx.db.select().from(recipes).where(eq(recipes.id, recipeId));
+      if (!current) throw new Error("Receita não encontrada");
+      const recalculate = patch.ingredients !== undefined || patch.servings !== undefined;
+      const input = recipeInput.parse({
+        ...current,
+        ...patch,
+        kcalPerServing: patch.kcalPerServing ?? (recalculate ? undefined : current.kcalPerServing),
+      });
+      const perServing = input.kcalPerServing ?? kcalPerServing(input.ingredients, input.servings);
+      await ctx.db
+        .update(recipes)
+        .set({ ...input, kcalPerServing: perServing })
+        .where(eq(recipes.id, recipeId));
+      return { ok: true, id: recipeId, kcalPerServing: perServing };
+    },
+  },
+  {
+    name: "swap_meal",
+    description:
+      "Troca um prato do cardápio. scope=day muda a sugestão da tela Hoje em uma data; scope=plan muda a tela Plano (week 1 a 4, weekday 0=segunda a 6=domingo). Não registra como comido.",
+    inputSchema: obj(
+      {
+        scope: { type: "string", enum: [...SWAP_SCOPES] },
+        date: dateProp,
+        week: { type: "integer" },
+        weekday: { type: "integer" },
+        meal: mealProp,
+        name: str,
+        kcal: { type: "integer" },
+      },
+      ["scope", "meal", "name", "kcal"],
+    ),
+    run: async (args, ctx) => {
+      const q = z
+        .object({
+          scope: z.enum(SWAP_SCOPES),
+          date: date.optional(),
+          week: z.number().int().min(1).max(4).optional(),
+          weekday: z.number().int().min(0).max(6).optional(),
+        })
+        .passthrough()
+        .parse(args);
+      if (q.scope === "plan" && (q.week === undefined || q.weekday === undefined))
+        throw new Error("Informe week e weekday para mudar o plano");
+      const key = q.scope === "plan" ? planKey(q.week! - 1, q.weekday!) : (q.date ?? ctx.today);
+      const swap = swapInput.parse({ scope: q.scope, key, items: [args] });
+      await saveSwaps(ctx, swap.scope, swap.key, swap.items);
+      return { ok: true, scope: swap.scope, key: swap.key, ...swap.items[0] };
+    },
+  },
+  {
     name: "delete_recipe",
     description:
       "Apaga uma receita pelo id. A receita é compartilhada, então some para todos. Confirme com o usuário antes.",
@@ -265,16 +363,15 @@ export const tools: ToolDef<Ctx>[] = [
     run: async (args, ctx) => {
       const q = z.object({ date: date.optional(), days: z.number().int().min(1).max(7).default(1) }).parse(args);
       const start = q.date ?? ctx.today;
+      const swapped = await listSwaps(ctx, "plan");
       return Array.from({ length: q.days }, (_, i) => {
         const day = addDays(start, i);
-        const { week, day: weekday } = planPosition(dayDate(day));
-        const items = MONTH_PLAN[week]![weekday]!.map((p) => ({
-          meal: p.meal,
-          label: MEAL_LABELS[p.meal],
-          name: p.name,
-          kcal: p.kcal,
+        const { week, weekday, items: base } = planFor(day);
+        const items = applySwaps(base, swapped, planKey(week, weekday)).map((item) => ({
+          ...item,
+          label: MEAL_LABELS[item.meal],
         }));
-        return { date: day, week: week + 1, items, totalKcal: sumKcal(items) };
+        return { date: day, week: week + 1, weekday, items, totalKcal: sumKcal(items) };
       });
     },
   },
