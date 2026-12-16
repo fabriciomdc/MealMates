@@ -19,7 +19,7 @@ import { MealRow } from "../components/meal-row.tsx";
 import { OtherFood } from "../components/other-food.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Content, ErrorNote, FormModal, Header, Loading, RoundButton } from "../components/ui.tsx";
-import { useDaySwaps } from "../storage.ts";
+import { useSwaps } from "../swaps.ts";
 import { useDesktop } from "../use-desktop.ts";
 
 const RING = 2 * Math.PI * 50;
@@ -30,7 +30,7 @@ export function Today({ profile }: { profile: Profile }) {
   const now = new Date();
   const date = toDateKey(now);
   const entries = useApi<Entry[]>(`/entries?date=${date}`);
-  const [swaps, setSwaps] = useDaySwaps(date);
+  const daySwaps = useSwaps("day");
   const { save, error, busy } = useSave();
   const [other, setOther] = useState(false);
   const [swapping, setSwapping] = useState<Meal>();
@@ -41,7 +41,7 @@ export function Today({ profile }: { profile: Profile }) {
   const done = new Set(list.map((e) => e.meal));
   const highlight = currentMeal(now.getHours(), done);
   const { week, day } = planPosition(now);
-  const suggestion = (meal: Meal) => swaps[meal] ?? MONTH_PLAN[week]![day]!.find((i) => i.meal === meal)!;
+  const suggestion = (meal: Meal) => daySwaps.of(date)[meal] ?? MONTH_PLAN[week]![day]!.find((i) => i.meal === meal)!;
 
   const closeOther = () => setOther(false);
   const savedOther = () => {
@@ -73,7 +73,7 @@ export function Today({ profile }: { profile: Profile }) {
       </Header>
       <Content>
         <ErrorNote message={entries.error} onRetry={entries.reload} />
-        <ErrorNote message={error} />
+        <ErrorNote message={error || daySwaps.error} />
         {!entries.data ? (
           !entries.error && <Loading />
         ) : (
@@ -214,7 +214,7 @@ export function Today({ profile }: { profile: Profile }) {
             current={suggestion(swapping).name}
             onClose={() => setSwapping(undefined)}
             onPick={(item) => {
-              setSwaps({ ...swaps, [swapping]: item });
+              void daySwaps.choose(date, [item]);
               setSwapping(undefined);
             }}
           />

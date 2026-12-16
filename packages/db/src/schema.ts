@@ -48,6 +48,22 @@ export const entries = sqliteTable(
   (t) => [index("entries_profile_date").on(t.profileId, t.date)],
 );
 
+export const swaps = sqliteTable(
+  "swaps",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => profiles.id),
+    scope: text("scope", { enum: ["day", "plan"] }).notNull(),
+    key: text("key").notNull(),
+    meal: text("meal", { enum: ["cafe", "almoco", "lanche", "jantar", "sobremesa"] }).notNull(),
+    name: text("name").notNull(),
+    kcal: integer("kcal").notNull(),
+  },
+  (t) => [uniqueIndex("swaps_profile_slot").on(t.profileId, t.scope, t.key, t.meal)],
+);
+
 export const weights = sqliteTable(
   "weights",
   {

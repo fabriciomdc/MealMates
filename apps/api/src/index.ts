@@ -1,6 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
 import { entries, profiles, recipes, weights } from "@mealmates/db";
-import { entryInput, kcalPerServing, profileInput, recipeInput, weightInput } from "@mealmates/shared";
+import {
+  entryInput,
+  kcalPerServing,
+  profileInput,
+  recipeInput,
+  SWAP_SCOPES,
+  swapInput,
+  weightInput,
+} from "@mealmates/shared";
 import { and, asc, between, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
@@ -9,6 +17,7 @@ import { z } from "zod";
 import { assistantRoutes } from "./assistant.ts";
 import { type AppEnv, authRoutes, requireSession, sameOrigin } from "./auth.ts";
 import { mcpRoutes, oauthRoutes, wellKnown } from "./oauth.ts";
+import { listSwaps, saveSwaps } from "./swaps.ts";
 
 const idParam = zValidator("param", z.object({ id: z.coerce.number().int().positive() }));
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -96,6 +105,17 @@ app.delete("/recipes/:id", idParam, async (c) => {
   await drizzle(c.env.DB)
     .delete(recipes)
     .where(eq(recipes.id, c.req.valid("param").id));
+  return c.json({ ok: true });
+});
+
+app.get("/swaps", zValidator("query", z.object({ scope: z.enum(SWAP_SCOPES) })), async (c) => {
+  const owner = { db: drizzle(c.env.DB), profileId: c.get("profileId") };
+  return c.json(await listSwaps(owner, c.req.valid("query").scope));
+});
+
+app.put("/swaps", zValidator("json", swapInput), async (c) => {
+  const { scope, key, items } = c.req.valid("json");
+  await saveSwaps({ db: drizzle(c.env.DB), profileId: c.get("profileId") }, scope, key, items);
   return c.json({ ok: true });
 });
 

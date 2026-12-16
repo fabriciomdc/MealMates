@@ -1,9 +1,18 @@
 import { Button, Paper, Text, Title, UnstyledButton } from "@mantine/core";
-import { MEAL_LABELS, type Meal, MONTH_PLAN, planPosition, sumKcal, toDateKey } from "@mealmates/shared";
+import {
+  applySwaps,
+  MEAL_LABELS,
+  type Meal,
+  MONTH_PLAN,
+  planKey,
+  planPosition,
+  sumKcal,
+  toDateKey,
+} from "@mealmates/shared";
 import { useState } from "react";
 import { SwapSheet } from "../components/swap-sheet.tsx";
-import { Choices, Content, Header, RoundButton } from "../components/ui.tsx";
-import { useDaySwaps, usePlanSwaps } from "../storage.ts";
+import { Choices, Content, ErrorNote, Header, RoundButton } from "../components/ui.tsx";
+import { useSwaps } from "../swaps.ts";
 import { useDesktop } from "../use-desktop.ts";
 
 const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -13,14 +22,15 @@ export function Plan({ goal }: { goal: number }) {
   const desktop = useDesktop();
   const now = new Date();
   const [{ week, day }, setPosition] = useState(() => planPosition(now));
-  const stores = DAYS.map((_, index) => usePlanSwaps(week, index));
-  const days = stores.map(([swaps], index) => MONTH_PLAN[week]![index]!.map((i) => swaps[i.meal] ?? i));
-  const [today, setToday] = useDaySwaps(toDateKey(now));
+  const planSwaps = useSwaps("plan");
+  const daySwaps = useSwaps("day");
+  const days = DAYS.map((_, index) => applySwaps(MONTH_PLAN[week]![index]!, planSwaps.list, planKey(week, index)));
+  const date = toDateKey(now);
+  const today = daySwaps.of(date);
   const items = days[day]!;
   const [swapping, setSwapping] = useState<Meal>();
   const used = items.every((i) => today[i.meal]?.name === i.name);
-  const [swaps, setSwaps] = stores[day]!;
-  const apply = () => setToday(Object.fromEntries(items.map((i) => [i.meal, i])));
+  const apply = () => void daySwaps.choose(date, items);
   const isToday = week === planPosition(now).week && day === planPosition(now).day;
   const applyLabel = isToday ? "Usar o cardápio de hoje" : `Usar o cardápio de ${NAMES[day]!.toLowerCase()} hoje`;
 
@@ -38,6 +48,7 @@ export function Plan({ goal }: { goal: number }) {
         }
       />
       <Content>
+        <ErrorNote message={planSwaps.error || daySwaps.error} />
         {desktop ? (
           <>
             <div className="flex gap-2">
@@ -149,7 +160,7 @@ export function Plan({ goal }: { goal: number }) {
             current={items.find((i) => i.meal === swapping)!.name}
             onClose={() => setSwapping(undefined)}
             onPick={(item) => {
-              setSwaps({ ...swaps, [swapping]: item });
+              void planSwaps.choose(planKey(week, day), [item]);
               setSwapping(undefined);
             }}
           />

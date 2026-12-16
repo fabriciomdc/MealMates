@@ -1,4 +1,3 @@
-import type { Meal, PlanItem } from "@mealmates/shared";
 import { useState } from "react";
 
 function read<T>(key: string, fallback: T): T {
@@ -21,8 +20,3 @@ export function useStored<T>(key: string, fallback: T) {
   }
   return [value, set] as const;
 }
-
-export type Swaps = Partial<Record<Meal, PlanItem>>;
-const NONE: Swaps = {};
-export const useDaySwaps = (dateKey: string) => useStored<Swaps>(`mm:hoje:${dateKey}`, NONE);
-export const usePlanSwaps = (week: number, day: number) => useStored<Swaps>(`mm:plano:${week}-${day}`, NONE);
