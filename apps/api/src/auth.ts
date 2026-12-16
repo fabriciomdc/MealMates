@@ -31,7 +31,6 @@ function sessionKey(c: Context<AppEnv>): Uint8Array | undefined {
   return secret && secret.length >= 32 ? new TextEncoder().encode(secret) : undefined;
 }
 
-/** Cria o perfil no primeiro acesso e grava o cookie de sessão. */
 async function startSession(c: Context<AppEnv>, email: string, name: string) {
   const key = sessionKey(c);
   if (!key) return c.json({ error: "Login não configurado no servidor" }, 500);
@@ -51,7 +50,6 @@ async function startSession(c: Context<AppEnv>, email: string, name: string) {
   return c.json({ ok: true });
 }
 
-/** Recusa gravações disparadas por outros sites. */
 export const sameOrigin = createMiddleware<AppEnv>(async (c, next) => {
   const site = c.req.header("Sec-Fetch-Site");
   if (c.req.method !== "GET" && site && site !== "same-origin") return c.json({ error: "Origem não permitida" }, 403);
@@ -70,7 +68,6 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
   } catch {
     return denied();
   }
-  // quem sai da lista de convidados perde o acesso na hora
   if (typeof email !== "string" || !isInvited(c, email)) return denied();
   const [profile] = await drizzle(c.env.DB).select({ id: profiles.id }).from(profiles).where(eq(profiles.email, email));
   if (!profile) return denied();

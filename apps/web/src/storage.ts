@@ -10,13 +10,12 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-/** Preferências deste aparelho; funcionam em memória se não houver armazenamento. */
 export function useStored<T>(key: string, fallback: T) {
   const [state, setState] = useState(() => ({ key, value: read(key, fallback) }));
   const value = state.key === key ? state.value : read(key, fallback);
   function set(next: T) {
     setState({ key, value: next });
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* sem armazenamento */ }
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
   }
   return [value, set] as const;
 }

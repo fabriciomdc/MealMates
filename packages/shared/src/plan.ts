@@ -40,7 +40,6 @@ type Key = keyof typeof D;
 const day = (...keys: Key[]): PlanItem[] =>
   keys.map((key, i) => ({ meal: MEALS[i]!, name: D[key][0], kcal: D[key][1] }));
 
-/** 4 semanas, de segunda a domingo. Valores estimados por porção. */
 export const MONTH_PLAN: PlanItem[][][] = [
   [
     day("cuscuz", "aBranco", "lPastel", "jPaleta", "fruta"),

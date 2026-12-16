@@ -11,7 +11,6 @@ export function kcalPerServing(ingredients: { kcal: number }[], servings: number
   return Math.round(ingredients.reduce((t, i) => t + i.kcal, 0) / servings);
 }
 
-/** Data local no formato AAAA-MM-DD (sem converter para UTC). */
 export function toDateKey(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

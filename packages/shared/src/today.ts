@@ -1,11 +1,9 @@
 import { MEALS, MONTH_PLAN, type Meal, type PlanItem } from "./plan.ts";
 
-/** Semana (0–3) e dia (0 = segunda) do plano para uma data. */
 export function planPosition(date: Date): { week: number; day: number } {
   return { week: Math.floor((date.getDate() - 1) / 7) % MONTH_PLAN.length, day: (date.getDay() + 6) % 7 };
 }
 
-/** Pratos diferentes que o plano de 4 semanas oferece para uma refeição. */
 export function planOptions(meal: Meal): PlanItem[] {
   const options = new Map<string, PlanItem>();
   for (const week of MONTH_PLAN) {
@@ -24,7 +22,6 @@ export function mealAt(hour: number): Meal {
   return "sobremesa";
 }
 
-/** Refeição pendente a destacar: a do horário ou a seguinte; senão, a primeira em aberto. */
 export function currentMeal(hour: number, done: ReadonlySet<Meal>): Meal | undefined {
   const pending = MEALS.filter((meal) => !done.has(meal));
   const from = MEALS.indexOf(mealAt(hour));

@@ -13,7 +13,6 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const app = new Hono<AppEnv>().basePath("/api");
 app.use("*", sameOrigin);
 app.route("/auth", authRoutes);
-// tudo abaixo exige login; dados pessoais sempre filtrados pelo perfil da sessão
 app.use("*", requireSession);
 
 app.get("/me", async (c) => {
@@ -58,7 +57,6 @@ app.get("/history", zValidator("query", z.object({ from: date, to: date })), asy
   return c.json(rows);
 });
 
-// receitas são compartilhadas entre as contas convidadas
 app.get("/recipes", async (c) => c.json(await drizzle(c.env.DB).select().from(recipes).orderBy(asc(recipes.name))));
 
 app.post("/recipes", zValidator("json", recipeInput), async (c) => {

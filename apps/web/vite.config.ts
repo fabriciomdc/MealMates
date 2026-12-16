@@ -23,7 +23,6 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // a API nunca vem do cache
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),

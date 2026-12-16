@@ -19,7 +19,6 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   throw new Error(typeof detail?.error === "string" ? detail.error : "Não foi possível concluir. Confira os dados.");
 }
 
-/** `data` fica indefinido até a primeira resposta. */
 export function useApi<T>(path: string) {
   const [state, setState] = useState<{ path: string; data?: T; error: string }>({ path, error: "" });
   const [version, setVersion] = useState(0);
@@ -37,7 +36,6 @@ export function useApi<T>(path: string) {
   return { data: fresh ? state.data : undefined, error: fresh ? state.error : "", reload };
 }
 
-/** Gravações: guarda o erro para mostrar na tela e evita toque duplo. */
 export function useSave() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
