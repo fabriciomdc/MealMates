@@ -38,7 +38,7 @@ const APP_MAP = `Telas do app:
 - Hoje: refeições do dia, calorias consumidas e restantes. "Comi isso" registra o prato sugerido, "Trocar" muda a sugestão do dia e "Comi outra coisa" registra algo diferente.
 - Plano: 4 semanas de segunda a domingo (semana 1 = dias 1 a 7 do mês, e assim por diante). Dá para trocar pratos e usar o cardápio de um dia no dia de hoje.
 - Receitas: receitas compartilhadas, com ingredientes, calorias por porção, modo de preparo, tempo e dicas.
-- Assistente: esta conversa.
+- Assistente: esta conversa, aberta pelo botão flutuante em qualquer tela.
 - Perfil: informações pessoais, meta diária, peso e progresso, aparência (o tema só dá para mudar na própria tela).`;
 
 const system = (today: string, weekday: string, snapshot: string) =>

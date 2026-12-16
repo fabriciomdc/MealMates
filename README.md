@@ -54,13 +54,13 @@ O Worker é também um servidor MCP em `/api/mcp`, protegido por OAuth com o mes
 
 ## Assistente dentro do app (Gemini)
 
-A aba **Assistente** conversa com o Gemini e usa as mesmas ferramentas do conector (ler o dia, registrar refeições, criar receitas, calcular calorias). Cada conta só enxerga e altera os próprios dados.
+O botão flutuante do **Assistente**, disponível em qualquer tela, conversa com o Gemini e usa as mesmas ferramentas do conector (ler o dia, registrar refeições, criar receitas, calcular calorias). Cada conta só enxerga e altera os próprios dados.
 
 1. Crie uma chave em [Google AI Studio](https://aistudio.google.com/apikey), sem vincular cobrança, para ficar na camada gratuita.
 2. `cd apps/api && pnpm exec wrangler secret put GEMINI_API_KEY`
 3. Opcional: `GEMINI_MODEL` em `vars` do `wrangler.jsonc` para trocar o modelo (padrão `gemini-flash-latest`).
 
-Na camada gratuita os limites são pequenos; ao estourar, o chat avisa e volta depois. Sem a chave, a aba mostra que o assistente não está configurado.
+Na camada gratuita os limites são pequenos; ao estourar, o chat avisa e volta depois. Sem a chave, o chat mostra que o assistente não está configurado.
 
 ## Offline
 

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 export const SIGNED_OUT = "mealmates:signed-out";
+const DATA_CHANGED = "mealmates:data-changed";
+
+export const notifyDataChanged = () => window.dispatchEvent(new Event(DATA_CHANGED));
 
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   let res: Response;
@@ -38,6 +41,11 @@ export function useApi<T>(path: string) {
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    window.addEventListener(DATA_CHANGED, reload);
+    return () => window.removeEventListener(DATA_CHANGED, reload);
+  }, [reload]);
   const fresh = state.path === path;
   return { data: fresh ? state.data : undefined, error: fresh ? state.error : "", reload };
 }

@@ -1,8 +1,8 @@
 import { ActionIcon, Button, Paper, Text, TextInput } from "@mantine/core";
 import { toDateKey } from "@mealmates/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { api } from "../api.ts";
-import { Content, ErrorNote, Header, Icon } from "../components/ui.tsx";
+import { api, notifyDataChanged } from "../api.ts";
+import { ErrorNote, Icon } from "./ui.tsx";
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 
@@ -12,9 +12,9 @@ const IDEAS = [
   "Crie uma receita de patê de frango",
 ];
 
-type Props = { messages: ChatMessage[]; onMessages: (m: ChatMessage[]) => void; onChanged: () => void };
+type Props = { messages: ChatMessage[]; onMessages: (m: ChatMessage[]) => void };
 
-export function Assistant({ messages, onMessages, onChanged }: Props) {
+export function AssistantChat({ messages, onMessages }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +36,7 @@ export function Assistant({ messages, onMessages, onChanged }: Props) {
         messages: next.slice(-20),
       });
       onMessages([...next, { role: "assistant", text: res.reply }]);
-      if (res.changed) onChanged();
+      if (res.changed) notifyDataChanged();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -52,8 +52,7 @@ export function Assistant({ messages, onMessages, onChanged }: Props) {
 
   return (
     <>
-      <Header title="Assistente" subtitle="Calorias, receitas e o seu dia" />
-      <Content narrow>
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-2">
         {messages.length === 0 && (
           <div className="flex flex-col gap-3">
             <Text c="dimmed" ta="center" className="p-6">
@@ -88,11 +87,8 @@ export function Assistant({ messages, onMessages, onChanged }: Props) {
         )}
         <ErrorNote message={error} />
         <div ref={end} />
-      </Content>
-      <form
-        className="sticky bottom-0 mx-auto flex w-full gap-2 bg-[var(--mantine-color-body)] px-4 pt-2 pb-3 desk:max-w-[608px] desk:px-5"
-        onSubmit={submit}
-      >
+      </div>
+      <form className="flex flex-none gap-2 pt-2 pb-[env(safe-area-inset-bottom)]" onSubmit={submit}>
         <TextInput
           className="min-w-0 flex-1"
           value={text}
