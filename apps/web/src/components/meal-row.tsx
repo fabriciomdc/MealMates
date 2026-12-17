@@ -1,6 +1,7 @@
-import { Paper, Text, ThemeIcon } from "@mantine/core";
+import { Paper, Text, ThemeIcon, UnstyledButton } from "@mantine/core";
 import { MEAL_LABELS, type Meal } from "@mealmates/shared";
 import type { ReactNode } from "react";
+import { RecipeArt } from "./recipe-art.tsx";
 import { Icon } from "./ui.tsx";
 
 export function MealRow({
@@ -8,12 +9,14 @@ export function MealRow({
   name,
   kcal,
   done,
+  onOpen,
   children,
 }: {
   meal: Meal;
   name: string;
   kcal: number;
   done?: boolean;
+  onOpen: () => void;
   children: ReactNode;
 }) {
   return (
@@ -27,14 +30,15 @@ export function MealRow({
       >
         {done && <Icon name="check" size={16} />}
       </ThemeIcon>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <RecipeArt name={name} size={44} />
+      <UnstyledButton className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5" aria-haspopup="dialog" onClick={onOpen}>
         <Text size="13px" c="dimmed">
           {MEAL_LABELS[meal]}
         </Text>
         <Text size="sm" fw={700}>
           {name}
         </Text>
-      </div>
+      </UnstyledButton>
       <Text size="13px" fw={700} c="var(--accent)" className="whitespace-nowrap">
         {kcal} kcal
       </Text>

@@ -6,10 +6,14 @@ import {
   MONTH_PLAN,
   planKey,
   planPosition,
+  type Profile,
   sumKcal,
   toDateKey,
 } from "@mealmates/shared";
 import { useState } from "react";
+import { PlanStart } from "../components/plan-start.tsx";
+import { DishSheet } from "../components/dish-sheet.tsx";
+import { RecipeArt } from "../components/recipe-art.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Choices, Content, ErrorNote, Header, RoundButton } from "../components/ui.tsx";
 import { useSwaps } from "../swaps.ts";
@@ -18,10 +22,11 @@ import { useDesktop } from "../use-desktop.ts";
 const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const NAMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 
-export function Plan({ goal }: { goal: number }) {
+export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
+  const goal = profile.dailyGoal;
   const desktop = useDesktop();
   const now = new Date();
-  const [{ week, day }, setPosition] = useState(() => planPosition(now));
+  const [{ week, day }, setPosition] = useState(() => planPosition(now, profile.planStart));
   const planSwaps = useSwaps("plan");
   const daySwaps = useSwaps("day");
   const days = DAYS.map((_, index) => applySwaps(MONTH_PLAN[week]![index]!, planSwaps.list, planKey(week, index)));
@@ -29,9 +34,11 @@ export function Plan({ goal }: { goal: number }) {
   const today = daySwaps.of(date);
   const items = days[day]!;
   const [swapping, setSwapping] = useState<Meal>();
+  const [viewing, setViewing] = useState<Meal>();
   const used = items.every((i) => today[i.meal]?.name === i.name);
   const apply = () => void daySwaps.choose(date, items);
-  const isToday = week === planPosition(now).week && day === planPosition(now).day;
+  const current = planPosition(now, profile.planStart);
+  const isToday = week === current.week && day === current.day;
   const applyLabel = isToday ? "Usar o cardápio de hoje" : `Usar o cardápio de ${NAMES[day]!.toLowerCase()} hoje`;
 
   return (
@@ -49,6 +56,13 @@ export function Plan({ goal }: { goal: number }) {
       />
       <Content>
         <ErrorNote message={planSwaps.error || daySwaps.error} />
+        <PlanStart
+          profile={profile}
+          onSaved={(start) => {
+            setPosition(planPosition(now, start));
+            onSaved();
+          }}
+        />
         {desktop ? (
           <>
             <div className="flex gap-2">
@@ -85,14 +99,17 @@ export function Plan({ goal }: { goal: number }) {
                     {meals.map((item) => (
                       <UnstyledButton
                         key={item.meal}
-                        aria-label={`Trocar ${MEAL_LABELS[item.meal]} de ${NAMES[index]}: ${item.name}`}
-                        className="flex h-28 flex-col justify-between gap-1 overflow-hidden rounded-[14px] border border-line bg-card p-2"
+                        aria-label={`Ver ${MEAL_LABELS[item.meal]} de ${NAMES[index]}: ${item.name}`}
+                        className="flex h-36 flex-col justify-between gap-1 overflow-hidden rounded-[14px] border border-line bg-card p-2"
                         onClick={() => {
                           setPosition({ week, day: index });
-                          setSwapping(item.meal);
+                          setViewing(item.meal);
                         }}
                       >
-                        <span className="text-[11px] text-muted">{MEAL_LABELS[item.meal]}</span>
+                        <span className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] text-muted">{MEAL_LABELS[item.meal]}</span>
+                          <RecipeArt name={item.name} size={32} />
+                        </span>
                         <span className="line-clamp-3 text-xs leading-tight font-semibold">{item.name}</span>
                         <span className="text-xs font-bold text-accent">{item.kcal} kcal</span>
                       </UnstyledButton>
@@ -102,7 +119,7 @@ export function Plan({ goal }: { goal: number }) {
               </div>
             </div>
             <Text size="13px" c="dimmed">
-              Clique em um prato para trocar. Clique no dia para escolher o cardápio a usar hoje.
+              Clique em um prato para ver a receita ou trocar. Clique no dia para escolher o cardápio a usar hoje.
             </Text>
           </>
         ) : (
@@ -133,14 +150,19 @@ export function Plan({ goal }: { goal: number }) {
             <div className="grid items-start gap-2.5 ">
               {items.map((item) => (
                 <Paper key={item.meal} className="flex items-center gap-2.5 px-3.5 py-3">
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <RecipeArt name={item.name} size={48} />
+                  <UnstyledButton
+                    className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5"
+                    aria-haspopup="dialog"
+                    onClick={() => setViewing(item.meal)}
+                  >
                     <Text size="13px" c="dimmed">
                       {MEAL_LABELS[item.meal]} · {item.kcal} kcal
                     </Text>
                     <Text size="sm" fw={700}>
                       {item.name}
                     </Text>
-                  </div>
+                  </UnstyledButton>
                   <RoundButton
                     label={`Trocar ${MEAL_LABELS[item.meal]}`}
                     icon="swap"
@@ -153,6 +175,16 @@ export function Plan({ goal }: { goal: number }) {
               {used ? "Cardápio de hoje definido" : "Usar este cardápio hoje"}
             </Button>
           </>
+        )}
+        {viewing && (
+          <DishSheet
+            item={items.find((i) => i.meal === viewing)!}
+            onClose={() => setViewing(undefined)}
+            onSwap={() => {
+              setSwapping(viewing);
+              setViewing(undefined);
+            }}
+          />
         )}
         {swapping && (
           <SwapSheet

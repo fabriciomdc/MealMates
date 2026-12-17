@@ -1,4 +1,4 @@
-import { Button, Paper, Text } from "@mantine/core";
+import { Button, Paper, Text, UnstyledButton } from "@mantine/core";
 import {
   currentMeal,
   type Entry,
@@ -15,8 +15,10 @@ import {
 import { useState } from "react";
 import { api, useApi, useSave } from "../api.ts";
 import { Avatar } from "../components/avatar.tsx";
+import { DishSheet } from "../components/dish-sheet.tsx";
 import { MealRow } from "../components/meal-row.tsx";
 import { OtherFood } from "../components/other-food.tsx";
+import { RecipeArt } from "../components/recipe-art.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Content, ErrorNote, FormModal, Header, Loading, RoundButton } from "../components/ui.tsx";
 import { useSwaps } from "../swaps.ts";
@@ -34,13 +36,14 @@ export function Today({ profile }: { profile: Profile }) {
   const { save, error, busy } = useSave();
   const [other, setOther] = useState(false);
   const [swapping, setSwapping] = useState<Meal>();
+  const [viewing, setViewing] = useState<PlanItem>();
 
   const list = entries.data ?? [];
   const total = sumKcal(list);
   const left = profile.dailyGoal - total;
   const done = new Set(list.map((e) => e.meal));
   const highlight = currentMeal(now.getHours(), done);
-  const { week, day } = planPosition(now);
+  const { week, day } = planPosition(now, profile.planStart);
   const suggestion = (meal: Meal) => daySwaps.of(date)[meal] ?? MONTH_PLAN[week]![day]!.find((i) => i.meal === meal)!;
 
   const closeOther = () => setOther(false);
@@ -126,7 +129,7 @@ export function Today({ profile }: { profile: Profile }) {
                   return list
                     .filter((e) => e.meal === meal)
                     .map((e) => (
-                      <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done>
+                      <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done onOpen={() => setViewing(e)}>
                         <RoundButton
                           plain
                           icon="close"
@@ -140,7 +143,7 @@ export function Today({ profile }: { profile: Profile }) {
                 const item = suggestion(meal);
                 if (meal !== highlight) {
                   return (
-                    <MealRow key={meal} meal={meal} name={item.name} kcal={item.kcal}>
+                    <MealRow key={meal} meal={meal} name={item.name} kcal={item.kcal} onOpen={() => setViewing(item)}>
                       <RoundButton
                         plain
                         icon="plus"
@@ -157,14 +160,22 @@ export function Today({ profile }: { profile: Profile }) {
                     className="flex flex-col gap-2.5 !border-2 !border-prim !bg-soft px-3.5 py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4 desk:p-5"
                   >
                     <div className="flex items-center gap-2.5 desk:flex-[1_1_240px]">
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <RecipeArt name={item.name} />
+                      <UnstyledButton
+                        className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5"
+                        aria-haspopup="dialog"
+                        onClick={() => setViewing(item)}
+                      >
                         <Text size="13px" c="dimmed">
                           {MEAL_LABELS[meal]} · agora
                         </Text>
                         <Text fw={700} className="!text-sm desk:!text-xl">
                           {item.name}
                         </Text>
-                      </div>
+                        <Text size="12px" c="var(--accent)">
+                          Ver receita
+                        </Text>
+                      </UnstyledButton>
                       <Text size="13px" fw={700} c="var(--accent)">
                         {item.kcal} kcal
                       </Text>
@@ -207,6 +218,20 @@ export function Today({ profile }: { profile: Profile }) {
               onSaved={savedOther}
             />
           </FormModal>
+        )}
+        {viewing && (
+          <DishSheet
+            item={viewing}
+            onClose={() => setViewing(undefined)}
+            onSwap={
+              done.has(viewing.meal)
+                ? undefined
+                : () => {
+                    setSwapping(viewing.meal);
+                    setViewing(undefined);
+                  }
+            }
+          />
         )}
         {swapping && (
           <SwapSheet

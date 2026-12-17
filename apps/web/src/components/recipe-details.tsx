@@ -2,6 +2,7 @@ import { Button, Text, Title } from "@mantine/core";
 import type { Recipe } from "@mealmates/shared";
 import { type ReactNode, useState } from "react";
 import { api, useSave } from "../api.ts";
+import { RecipeArt } from "./recipe-art.tsx";
 import { ErrorNote, Rows } from "./ui.tsx";
 
 export const recipeSummary = (recipe: Recipe) =>
@@ -22,19 +23,9 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type RecipeDetailsProps = { recipe: Recipe; onEdit: () => void; onRemoved: () => void };
-
-export function RecipeDetails({ recipe, onEdit, onRemoved }: RecipeDetailsProps) {
-  const { save, error, busy } = useSave();
-  const [confirming, setConfirming] = useState(false);
-
-  async function remove() {
-    if (!confirming) return setConfirming(true);
-    if (await save(() => api(`/recipes/${recipe.id}`, "DELETE"))) onRemoved();
-  }
-
+export function RecipeInfo({ recipe }: { recipe: Recipe }) {
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <Block title="Ingredientes">
         {recipe.ingredients.length > 0 ? (
           <Rows rows={recipe.ingredients.map((i) => [i.name, `${i.kcal} kcal`])} />
@@ -56,6 +47,27 @@ export function RecipeDetails({ recipe, onEdit, onRemoved }: RecipeDetailsProps)
           </Text>
         </Block>
       )}
+    </>
+  );
+}
+
+type RecipeDetailsProps = { recipe: Recipe; onEdit: () => void; onRemoved: () => void };
+
+export function RecipeDetails({ recipe, onEdit, onRemoved }: RecipeDetailsProps) {
+  const { save, error, busy } = useSave();
+  const [confirming, setConfirming] = useState(false);
+
+  async function remove() {
+    if (!confirming) return setConfirming(true);
+    if (await save(() => api(`/recipes/${recipe.id}`, "DELETE"))) onRemoved();
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex justify-center">
+        <RecipeArt name={recipe.name} size={120} />
+      </div>
+      <RecipeInfo recipe={recipe} />
       <ErrorNote message={error} />
       <Button className="flex-none" onClick={onEdit}>
         Editar receita

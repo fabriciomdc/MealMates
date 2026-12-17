@@ -78,16 +78,18 @@ async function getProfile(ctx: Ctx) {
     activity: p.activity,
     sex: p.sex,
     avatar: p.avatar,
+    planStart: p.planStart,
   };
 }
 
-function planFor(day: string) {
-  const { week, day: weekday } = planPosition(dayDate(day));
+function planFor(day: string, start: string | null) {
+  const { week, day: weekday } = planPosition(dayDate(day), start);
   return { week, weekday, items: MONTH_PLAN[week]![weekday]! };
 }
 
 async function suggestedMenu(ctx: Ctx, day: string) {
-  return applySwaps(planFor(day).items, await listSwaps(ctx, "day"), day);
+  const { planStart } = await getProfile(ctx);
+  return applySwaps(planFor(day, planStart).items, await listSwaps(ctx, "day"), day);
 }
 
 export const tools: ToolDef<Ctx>[] = [
@@ -111,6 +113,7 @@ export const tools: ToolDef<Ctx>[] = [
       targetKg: { type: ["number", "null"] },
       sex: { type: ["string", "null"], enum: [...SEXES, null] },
       avatar: { type: "string", enum: [...AVATARS] },
+      planStart: { type: ["string", "null"], description: "Data AAAA-MM-DD em que começa a semana 1 do plano" },
       activity: { type: ["string", "null"], enum: ["sedentario", "leve", "moderado", null] },
     }),
     annotations: { idempotentHint: true },
@@ -364,9 +367,10 @@ export const tools: ToolDef<Ctx>[] = [
       const q = z.object({ date: date.optional(), days: z.number().int().min(1).max(7).default(1) }).parse(args);
       const start = q.date ?? ctx.today;
       const swapped = await listSwaps(ctx, "plan");
+      const { planStart } = await getProfile(ctx);
       return Array.from({ length: q.days }, (_, i) => {
         const day = addDays(start, i);
-        const { week, weekday, items: base } = planFor(day);
+        const { week, weekday, items: base } = planFor(day, planStart);
         const items = applySwaps(base, swapped, planKey(week, weekday)).map((item) => ({
           ...item,
           label: MEAL_LABELS[item.meal],

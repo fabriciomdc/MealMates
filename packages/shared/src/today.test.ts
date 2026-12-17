@@ -22,3 +22,12 @@ test("destaca a refeição do horário e pula as já feitas", () => {
   assert.equal(currentMeal(23, new Set(["sobremesa"])), "cafe");
   assert.equal(currentMeal(8, new Set(MEALS)), undefined);
 });
+
+test("com data de início, a semana 1 é a semana dessa data e troca na segunda", () => {
+  const start = "2026-12-23";
+  assert.equal(planPosition(new Date(2026, 11, 21), start).week, 0);
+  assert.equal(planPosition(new Date(2026, 11, 27), start).week, 0);
+  assert.equal(planPosition(new Date(2026, 11, 28), start).week, 1);
+  assert.equal(planPosition(new Date(2027, 0, 18), start).week, 0);
+  assert.equal(planPosition(new Date(2026, 11, 17), start).week, 3);
+});

@@ -4,20 +4,20 @@ import type { ReactNode } from "react";
 const PATHS = {
   Hoje: (
     <>
-      <path d="M3 11l9-7 9 7" />
-      <path d="M5 10v10h14V10" />
+      <path d="M5 3v5a2.5 2.5 0 005 0V3M7.5 3v18" />
+      <path d="M19 21V3c-2.5 1.5-4 4.5-4 8v4h4" />
     </>
   ),
   Plano: (
     <>
-      <rect x="4" y="5" width="16" height="16" rx="3" />
-      <path d="M4 10h16M9 3v4M15 3v4" />
+      <rect x="4" y="5" width="16" height="16" rx="4" />
+      <path d="M4 10h16M9 3v4M15 3v4M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17.5h.01M12 17.5h.01" />
     </>
   ),
   Receitas: (
     <>
-      <path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z" />
-      <path d="M5 17a3 3 0 013-3h11" />
+      <path d="M7 14.8A4 4 0 017.6 7a4.8 4.8 0 018.8 0 4 4 0 01.6 7.8V19a2 2 0 01-2 2H9a2 2 0 01-2-2z" />
+      <path d="M7 17h10" />
     </>
   ),
   Assistente: (
@@ -29,7 +29,7 @@ const PATHS = {
   Perfil: (
     <>
       <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c1-5 15-5 16 0" />
+      <path d="M4.5 21a7.5 6.5 0 0115 0z" />
     </>
   ),
   check: <path d="M5 12l5 5 9-10" />,
@@ -42,15 +42,16 @@ const PATHS = {
 };
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 22, active }: { name: IconName; size?: number; active?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={active ? "currentColor" : "none"}
+      fillOpacity="0.25"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

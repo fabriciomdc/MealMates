@@ -10,6 +10,7 @@ export const profiles = pgTable(
     age: integer("age"),
     heightCm: integer("height_cm"),
     targetKg: real("target_kg"),
+    planStart: text("plan_start"),
     sex: text("sex", { enum: ["feminino", "masculino"] }),
     activity: text("activity", { enum: ["sedentario", "leve", "moderado"] }),
     avatar: text("avatar", { enum: ["ele", "ela"] })

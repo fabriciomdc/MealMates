@@ -2,6 +2,7 @@ import { Button, Paper, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { MEAL_LABELS, mealAt, RECIPE_CATEGORIES, type Recipe, toDateKey } from "@mealmates/shared";
 import { useState } from "react";
 import { api, useApi, useSave } from "../api.ts";
+import { RecipeArt } from "../components/recipe-art.tsx";
 import { RecipeDetails, recipeSummary } from "../components/recipe-details.tsx";
 import { RecipeForm } from "../components/recipe-form.tsx";
 import { Choices, Content, ErrorNote, FormModal, Header, Loading, RoundButton } from "../components/ui.tsx";
@@ -129,6 +130,7 @@ export function Recipes() {
             : shown.map((r) => (
                 <Paper key={r.id} className="flex flex-col justify-center gap-2.5 px-3.5 py-3 desk:min-h-[90px]">
                   <div className="flex items-center gap-2.5">
+                    <RecipeArt name={r.name} />
                     <UnstyledButton
                       className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5"
                       aria-haspopup="dialog"

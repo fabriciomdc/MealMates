@@ -1,7 +1,22 @@
 import { MEALS, type Meal, MONTH_PLAN, type PlanItem } from "./plan.ts";
 
-export function planPosition(date: Date): { week: number; day: number } {
-  return { week: Math.floor((date.getDate() - 1) / 7) % MONTH_PLAN.length, day: (date.getDay() + 6) % 7 };
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+const mondayOf = (year: number, month: number, day: number) => {
+  const weekday = (new Date(Date.UTC(year, month, day)).getUTCDay() + 6) % 7;
+  return Date.UTC(year, month, day - weekday);
+};
+
+function weeksSince(start: string, date: Date): number {
+  const [year, month, day] = start.split("-").map(Number);
+  const elapsed = mondayOf(date.getFullYear(), date.getMonth(), date.getDate()) - mondayOf(year!, month! - 1, day!);
+  return Math.round(elapsed / WEEK_MS);
+}
+
+export function planPosition(date: Date, start?: string | null): { week: number; day: number } {
+  const weeks = start ? weeksSince(start, date) : Math.floor((date.getDate() - 1) / 7);
+  const length = MONTH_PLAN.length;
+  return { week: ((weeks % length) + length) % length, day: (date.getDay() + 6) % 7 };
 }
 
 export function planOptions(meal: Meal): PlanItem[] {

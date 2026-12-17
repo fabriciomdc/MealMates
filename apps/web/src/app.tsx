@@ -72,7 +72,7 @@ function Home(props: HomeProps) {
     <div className="mx-auto flex h-dvh max-w-[480px] flex-col desk:max-w-none desk:flex-row">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         {tab === "Hoje" && <Today profile={profile} />}
-        {tab === "Plano" && <Plan goal={profile.dailyGoal} />}
+        {tab === "Plano" && <Plan profile={profile} onSaved={reload} />}
         {tab === "Receitas" && <Recipes />}
         {tab === "Perfil" && <ProfilePage profile={profile} onSaved={reload} {...props} />}
         <div className="h-20 flex-none" />
@@ -92,7 +92,7 @@ function Home(props: HomeProps) {
             onClick={() => setTab(t)}
             className="flex h-[54px] flex-1 flex-col items-center justify-center gap-[3px] rounded-2xl text-xs font-medium text-muted aria-[current=page]:bg-soft aria-[current=page]:font-bold aria-[current=page]:text-accent desk:h-12 desk:flex-none desk:flex-row desk:justify-start desk:gap-3 desk:px-3.5 desk:text-[15px]"
           >
-            <Icon name={t} />
+            <Icon name={t} size={24} active={t === tab} />
             {t}
           </UnstyledButton>
         ))}

@@ -40,6 +40,7 @@ export const profileInput = z.object({
   activity: z.enum(ACTIVITIES).nullable(),
   sex: z.enum(SEXES).nullable(),
   avatar: z.enum(AVATARS),
+  planStart: date.nullable().optional(),
 });
 
 export const weightInput = z.object({ date, kg: z.number().min(30).max(400) });
