@@ -59,3 +59,41 @@ export function suggestGoal(data: BodyData): GoalSuggestion | null {
   const weeks = difference !== 0 && change > 0 ? Math.ceil((Math.abs(difference) * KCAL_PER_KG) / (change * 7)) : null;
   return { status: "ok", kcal, weeks };
 }
+
+export type WeightProgress = {
+  currentKg: number;
+  startKg: number;
+  startDate: string;
+  changeKg: number;
+  remainingKg: number | null;
+  fraction: number | null;
+};
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+
+export function weightProgress(
+  newestFirst: { date: string; kg: number }[],
+  targetKg: number | null,
+): WeightProgress | null {
+  const current = newestFirst[0];
+  const start = newestFirst.at(-1);
+  if (!current || !start) return null;
+  const base = {
+    currentKg: oneDecimal(current.kg),
+    startKg: oneDecimal(start.kg),
+    startDate: start.date,
+    changeKg: oneDecimal(current.kg - start.kg),
+  };
+  if (targetKg == null) return { ...base, remainingKg: null, fraction: null };
+  const reached =
+    (start.kg > targetKg && current.kg <= targetKg) ||
+    (start.kg < targetKg && current.kg >= targetKg) ||
+    oneDecimal(current.kg - targetKg) === 0;
+  if (reached) return { ...base, remainingKg: 0, fraction: 1 };
+  const travelled = start.kg === targetKg ? 0 : (start.kg - current.kg) / (start.kg - targetKg);
+  return {
+    ...base,
+    remainingKg: oneDecimal(Math.abs(current.kg - targetKg)),
+    fraction: Math.min(1, Math.max(0, travelled)),
+  };
+}

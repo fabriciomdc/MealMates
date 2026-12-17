@@ -7,6 +7,7 @@ import { Avatar } from "../components/avatar.tsx";
 import { BodyEstimates, GoalEstimate } from "../components/estimates.tsx";
 import { br, show } from "../components/profile/format.ts";
 import { History } from "../components/profile/history.tsx";
+import { GoalSummary, WeightRecords, WeightSummary } from "../components/profile/progress.tsx";
 import { ACTIVITY_LABELS, Details, Goals, SEX_LABELS } from "../components/profile/profile-forms.tsx";
 import { Facts, Section } from "../components/profile/section.tsx";
 import { WeightForm } from "../components/profile/weight-form.tsx";
@@ -51,15 +52,18 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
           )}
           {view === "Metas" && (
             <>
+              <GoalSummary profile={profile} weights={weights.data ?? []} />
               <Goals key={profile.dailyGoal} profile={profile} onSaved={onSaved} />
               <GoalEstimate profile={profile} weightKg={weights.data?.[0]?.kg ?? null} onSaved={onSaved} />
             </>
           )}
           {view === "Peso e progresso" && (
             <>
+              <WeightSummary profile={profile} weights={weights.data ?? []} />
               <Paper className="px-3.5 py-3">
                 <WeightForm weights={weights} />
               </Paper>
+              <WeightRecords weights={weights.data ?? []} />
               <History />
             </>
           )}
@@ -145,12 +149,7 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
             )}
             {section === "Metas" && (
               <Section title={section} hint="Quanto comer por dia e onde você quer chegar">
-                <Facts
-                  items={[
-                    ["Meta diária", show(profile.dailyGoal, "kcal")],
-                    ["Peso desejado", profile.targetKg == null ? "Não informado" : show(profile.targetKg, "kg")],
-                  ]}
-                />
+                <GoalSummary profile={profile} weights={weights.data ?? []} />
                 <Button className="flex-none self-start" onClick={() => setEditing("goals")}>
                   Editar metas
                 </Button>
@@ -159,18 +158,12 @@ export function ProfilePage({ profile, onSaved, theme, onTheme, onLogout }: Prop
             )}
             {section === "Peso e progresso" && (
               <Section title={section} hint="Acompanhe o peso e a semana">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Facts items={[["Último peso", show(lastWeight, "kg")]]} />
-                  <Button className="flex-none" onClick={() => setEditing("weight")}>
-                    + Registrar peso
-                  </Button>
-                </div>
+                <Button className="flex-none self-start" onClick={() => setEditing("weight")}>
+                  + Registrar peso
+                </Button>
+                <WeightSummary profile={profile} weights={weights.data ?? []} />
+                <WeightRecords weights={weights.data ?? []} />
                 <History key={records} chart />
-                {weights.data && weights.data.length > 0 && (
-                  <div className="max-h-52 overflow-y-auto">
-                    <Rows rows={weights.data.map((w) => [br(w.date), show(w.kg, "kg")])} />
-                  </div>
-                )}
               </Section>
             )}
             {section === "Aparência" && (

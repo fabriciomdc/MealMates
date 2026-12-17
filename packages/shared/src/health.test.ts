@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type BodyData, basalRate, bodyMassIndex, bodyMassLabel, dailyExpenditure, suggestGoal } from "./health.ts";
+import { type BodyData, basalRate, bodyMassIndex, bodyMassLabel, dailyExpenditure, suggestGoal, weightProgress } from "./health.ts";
 
 const makeSut = (changes: Partial<BodyData> = {}): BodyData => ({
   weightKg: 90,
@@ -45,4 +45,27 @@ test("meta para ganhar peso", () => {
 test("não sugere meta para menor de idade nem para peso abaixo do saudável", () => {
   assert.deepEqual(suggestGoal(makeSut({ age: 16 })), { status: "minor" });
   assert.deepEqual(suggestGoal(makeSut({ targetKg: 50 })), { status: "underweight-target" });
+});
+
+const makeWeights = (...newestFirst: number[]) => newestFirst.map((kg, i) => ({ date: `2026-12-${20 - i}`, kg }));
+
+test("progresso até o peso desejado", () => {
+  const sut = weightProgress(makeWeights(85, 90), 80);
+  assert.equal(sut?.changeKg, -5);
+  assert.equal(sut?.remainingKg, 5);
+  assert.equal(sut?.fraction, 0.5);
+});
+
+test("peso desejado ultrapassado conta como alcançado", () => {
+  assert.equal(weightProgress(makeWeights(79, 90), 80)?.remainingKg, 0);
+  assert.equal(weightProgress(makeWeights(71, 60), 70)?.fraction, 1);
+});
+
+test("afastar-se da meta não gera progresso negativo", () => {
+  assert.equal(weightProgress(makeWeights(92, 90), 80)?.fraction, 0);
+});
+
+test("sem registros ou sem peso desejado", () => {
+  assert.equal(weightProgress([], 80), null);
+  assert.equal(weightProgress(makeWeights(85), null)?.fraction, null);
 });
