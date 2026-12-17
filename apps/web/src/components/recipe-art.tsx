@@ -69,7 +69,11 @@ const ART: Record<DishArt, ReactNode> = {
   ),
 };
 
-export function RecipeArt({ name, size = 56 }: { name: string; size?: number }) {
+type RecipeArtProps = { name: string; size?: number; photo?: string };
+
+export function RecipeArt({ name, size = 56, photo }: RecipeArtProps) {
+  if (photo)
+    return <img src={photo} alt="" width={size} height={size} className="flex-none rounded-2xl object-cover" />;
   return (
     <svg
       className="flex-none rounded-2xl bg-soft"

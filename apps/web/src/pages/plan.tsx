@@ -14,6 +14,7 @@ import { useState } from "react";
 import { PlanStart } from "../components/plan-start.tsx";
 import { DishSheet } from "../components/dish-sheet.tsx";
 import { RecipeArt } from "../components/recipe-art.tsx";
+import { useDishPhotos } from "../components/recipe-photo.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Choices, Content, ErrorNote, Header, RoundButton } from "../components/ui.tsx";
 import { useSwaps } from "../swaps.ts";
@@ -29,6 +30,7 @@ export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => vo
   const [{ week, day }, setPosition] = useState(() => planPosition(now, profile.planStart));
   const planSwaps = useSwaps("plan");
   const daySwaps = useSwaps("day");
+  const photoOf = useDishPhotos();
   const days = DAYS.map((_, index) => applySwaps(MONTH_PLAN[week]![index]!, planSwaps.list, planKey(week, index)));
   const date = toDateKey(now);
   const today = daySwaps.of(date);
@@ -108,7 +110,7 @@ export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => vo
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className="text-[11px] text-muted">{MEAL_LABELS[item.meal]}</span>
-                          <RecipeArt name={item.name} size={32} />
+                          <RecipeArt name={item.name} size={32} photo={photoOf(item.name)} />
                         </span>
                         <span className="line-clamp-3 text-xs leading-tight font-semibold">{item.name}</span>
                         <span className="text-xs font-bold text-accent">{item.kcal} kcal</span>
@@ -150,7 +152,7 @@ export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => vo
             <div className="grid items-start gap-2.5 ">
               {items.map((item) => (
                 <Paper key={item.meal} className="flex items-center gap-2.5 px-3.5 py-3">
-                  <RecipeArt name={item.name} size={48} />
+                  <RecipeArt name={item.name} size={48} photo={photoOf(item.name)} />
                   <UnstyledButton
                     className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5"
                     aria-haspopup="dialog"

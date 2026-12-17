@@ -1,0 +1,5 @@
+CREATE TABLE recipe_photos (
+  recipe_id INTEGER PRIMARY KEY REFERENCES recipes(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  version INTEGER NOT NULL
+)

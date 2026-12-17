@@ -2,6 +2,7 @@ import { Button, Text, Title } from "@mantine/core";
 import { MEAL_LABELS, type PlanItem, type Recipe, recipesForDish } from "@mealmates/shared";
 import { useApi } from "../api.ts";
 import { RecipeArt } from "./recipe-art.tsx";
+import { PhotoPicker, photoUrl } from "./recipe-photo.tsx";
 import { RecipeInfo, recipeSummary } from "./recipe-details.tsx";
 import { ErrorNote, FormModal, Loading } from "./ui.tsx";
 
@@ -13,7 +14,11 @@ export function DishSheet({ item, onSwap, onClose }: { item: PlanItem; onSwap?: 
     <FormModal title={item.name} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col items-center gap-2">
-          <RecipeArt name={item.name} size={120} />
+          <RecipeArt
+            name={item.name}
+            size={180}
+            photo={photoUrl(found?.find((r) => r.name === item.name))}
+          />
           <Text size="13px" c="dimmed">
             {MEAL_LABELS[item.meal]} · {item.kcal} kcal
           </Text>
@@ -37,6 +42,7 @@ export function DishSheet({ item, onSwap, onClose }: { item: PlanItem; onSwap?: 
                 </Text>
               </div>
             )}
+            <PhotoPicker recipe={recipe} />
             <RecipeInfo recipe={recipe} />
           </section>
         ))}

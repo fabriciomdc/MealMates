@@ -77,3 +77,11 @@ export const weights = pgTable(
   },
   (t) => [uniqueIndex("weights_profile_date").on(t.profileId, t.date)],
 );
+
+export const recipePhotos = pgTable("recipe_photos", {
+  recipeId: integer("recipe_id")
+    .primaryKey()
+    .references(() => recipes.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  version: integer("version").notNull(),
+});

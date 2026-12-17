@@ -3,6 +3,7 @@ import type { Recipe } from "@mealmates/shared";
 import { type ReactNode, useState } from "react";
 import { api, useSave } from "../api.ts";
 import { RecipeArt } from "./recipe-art.tsx";
+import { PhotoPicker, photoUrl } from "./recipe-photo.tsx";
 import { ErrorNote, Rows } from "./ui.tsx";
 
 export const recipeSummary = (recipe: Recipe) =>
@@ -65,8 +66,9 @@ export function RecipeDetails({ recipe, onEdit, onRemoved }: RecipeDetailsProps)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-center">
-        <RecipeArt name={recipe.name} size={120} />
+        <RecipeArt name={recipe.name} size={220} photo={photoUrl(recipe)} />
       </div>
+      <PhotoPicker recipe={recipe} />
       <RecipeInfo recipe={recipe} />
       <ErrorNote message={error} />
       <Button className="flex-none" onClick={onEdit}>

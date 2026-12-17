@@ -43,6 +43,13 @@ export const profileInput = z.object({
   planStart: date.nullable().optional(),
 });
 
+export const photoInput = z.object({
+  data: z
+    .string()
+    .max(600_000)
+    .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/),
+});
+
 export const weightInput = z.object({ date, kg: z.number().min(30).max(400) });
 
 export type EntryInput = z.infer<typeof entryInput>;
@@ -62,6 +69,7 @@ export type Recipe = {
   preparation: string | null;
   prepMinutes: number | null;
   notes: string | null;
+  photoVersion?: number | null;
 };
 export type Weight = WeightInput & { id: number; profileId: number };
 export type DayTotal = { date: string; kcal: number };

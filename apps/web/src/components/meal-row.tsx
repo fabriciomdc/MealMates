@@ -10,6 +10,7 @@ export function MealRow({
   kcal,
   done,
   onOpen,
+  photo,
   children,
 }: {
   meal: Meal;
@@ -17,6 +18,7 @@ export function MealRow({
   kcal: number;
   done?: boolean;
   onOpen: () => void;
+  photo?: string;
   children: ReactNode;
 }) {
   return (
@@ -30,7 +32,7 @@ export function MealRow({
       >
         {done && <Icon name="check" size={16} />}
       </ThemeIcon>
-      <RecipeArt name={name} size={44} />
+      <RecipeArt name={name} size={44} photo={photo} />
       <UnstyledButton className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5" aria-haspopup="dialog" onClick={onOpen}>
         <Text size="13px" c="dimmed">
           {MEAL_LABELS[meal]}

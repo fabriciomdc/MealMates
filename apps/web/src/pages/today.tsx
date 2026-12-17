@@ -19,6 +19,7 @@ import { DishSheet } from "../components/dish-sheet.tsx";
 import { MealRow } from "../components/meal-row.tsx";
 import { OtherFood } from "../components/other-food.tsx";
 import { RecipeArt } from "../components/recipe-art.tsx";
+import { useDishPhotos } from "../components/recipe-photo.tsx";
 import { SwapSheet } from "../components/swap-sheet.tsx";
 import { Content, ErrorNote, FormModal, Header, Loading, RoundButton } from "../components/ui.tsx";
 import { useSwaps } from "../swaps.ts";
@@ -33,6 +34,7 @@ export function Today({ profile }: { profile: Profile }) {
   const date = toDateKey(now);
   const entries = useApi<Entry[]>(`/entries?date=${date}`);
   const daySwaps = useSwaps("day");
+  const photoOf = useDishPhotos();
   const { save, error, busy } = useSave();
   const [other, setOther] = useState(false);
   const [swapping, setSwapping] = useState<Meal>();
@@ -129,7 +131,7 @@ export function Today({ profile }: { profile: Profile }) {
                   return list
                     .filter((e) => e.meal === meal)
                     .map((e) => (
-                      <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done onOpen={() => setViewing(e)}>
+                      <MealRow key={e.id} meal={meal} name={e.name} kcal={e.kcal} done onOpen={() => setViewing(e)} photo={photoOf(e.name)}>
                         <RoundButton
                           plain
                           icon="close"
@@ -143,7 +145,7 @@ export function Today({ profile }: { profile: Profile }) {
                 const item = suggestion(meal);
                 if (meal !== highlight) {
                   return (
-                    <MealRow key={meal} meal={meal} name={item.name} kcal={item.kcal} onOpen={() => setViewing(item)}>
+                    <MealRow key={meal} meal={meal} name={item.name} kcal={item.kcal} onOpen={() => setViewing(item)} photo={photoOf(item.name)}>
                       <RoundButton
                         plain
                         icon="plus"
@@ -160,7 +162,7 @@ export function Today({ profile }: { profile: Profile }) {
                     className="flex flex-col gap-2.5 !border-2 !border-prim !bg-soft px-3.5 py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4 desk:p-5"
                   >
                     <div className="flex items-center gap-2.5 desk:flex-[1_1_240px]">
-                      <RecipeArt name={item.name} />
+                      <RecipeArt name={item.name} photo={photoOf(item.name)} />
                       <UnstyledButton
                         className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5"
                         aria-haspopup="dialog"
