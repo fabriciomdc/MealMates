@@ -6,6 +6,8 @@ import {
   MONTH_PLAN,
   planKey,
   planPosition,
+  PORTIONS,
+  prepWeek,
   type Profile,
   sumKcal,
   toDateKey,
@@ -66,7 +68,7 @@ export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => vo
             onSaved();
           }}
         />
-        <PrepCard week={week} />
+        <PrepCard key={prepWeek(week, current)} week={prepWeek(week, current)} />
         {desktop ? (
           <>
             <div className="flex gap-2">
@@ -166,6 +168,11 @@ export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => vo
                     <Text size="sm" fw={700}>
                       {item.name}
                     </Text>
+                    {PORTIONS[item.name] && (
+                      <Text size="12px" c="dimmed">
+                        Porção: {PORTIONS[item.name]}
+                      </Text>
+                    )}
                   </UnstyledButton>
                   <RoundButton
                     label={`Trocar ${MEAL_LABELS[item.meal]}`}

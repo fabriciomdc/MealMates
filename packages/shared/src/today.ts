@@ -14,7 +14,9 @@ function weeksSince(start: string, date: Date): number {
   return Math.round(elapsed / WEEK_MS);
 }
 
-export function planPosition(date: Date, start?: string | null): { week: number; day: number } {
+export type PlanPosition = { week: number; day: number };
+
+export function planPosition(date: Date, start?: string | null): PlanPosition {
   const weeks = weeksSince(start ?? FIRST_PLAN_MONDAY, date);
   const length = MONTH_PLAN.length;
   return { week: ((weeks % length) + length) % length, day: (date.getDay() + 6) % 7 };

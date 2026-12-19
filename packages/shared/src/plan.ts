@@ -17,7 +17,7 @@ type WeekMenu = { cafe: Dish[]; almoco: Dish[]; lanche: Dish[]; jantar: Dish[] }
 const MENUS: WeekMenu[] = [
   {
     cafe: [
-      ["Aveia adormecida + 1 ovo cozido", 305],
+      ["Aveia adormecida", 360],
       ["Cuscuz com 2 ovos e fruta", 380],
       ["Pão francês com patê e fruta", 330],
       ["Vitamina de mamão, aveia e chia + 1 ovo cozido", 340],
@@ -29,13 +29,13 @@ const MENUS: WeekMenu[] = [
       ["Ovos mexidos, arroz, feijão e legumes", 520],
     ],
     lanche: [
-      ["Mousse de chocolate de iogurte e 1 fruta", 220],
+      ["Mousse de morango com whey", 200],
       ["2 ovos cozidos e 1 fruta", 210],
       ["Tapioca com queijo", 200],
       ["Vitamina de melancia com whey", 200],
     ],
     jantar: [
-      ["Panqueca de carne moída, arroz e salada", 470],
+      ["Rap10 recheado com carne moída, arroz e salada", 460],
       ["Frango com creme de abóbora, arroz e salada", 420],
       ["Arroz de forno cremoso, frango grelhado e salada", 460],
       ["2 pastéis de Rap10 na airfryer e salada", 480],

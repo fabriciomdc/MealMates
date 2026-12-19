@@ -11,6 +11,7 @@ const RELATED: readonly (readonly [inDish: RegExp, inRecipe: string])[] = [
   [/^carne de panela/i, "carne de panela"],
   [/nuggets de frango/i, "nuggets de frango"],
   [/burriocas de frango/i, "burrioca de frango"],
+  [/rap10 recheado com carne/i, "panqueca de carne moída"],
 ];
 
 const SIDE_SEPARATORS = [",", " e ", " + "];

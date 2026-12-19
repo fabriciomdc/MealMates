@@ -1,5 +1,5 @@
 import { Button, Text, Title } from "@mantine/core";
-import { MEAL_LABELS, type PlanItem, type Recipe, recipesForDish } from "@mealmates/shared";
+import { MEAL_LABELS, PORTIONS, type PlanItem, type Recipe, recipesForDish } from "@mealmates/shared";
 import { useApi } from "../api.ts";
 import { RecipeArt } from "./recipe-art.tsx";
 import { PhotoPicker, photoUrl } from "./recipe-photo.tsx";
@@ -22,6 +22,11 @@ export function DishSheet({ item, onSwap, onClose }: { item: PlanItem; onSwap?: 
           <Text size="13px" c="dimmed">
             {MEAL_LABELS[item.meal]} · {item.kcal} kcal
           </Text>
+          {PORTIONS[item.name] && (
+            <Text size="sm" fw={700} ta="center">
+              Porção por pessoa: {PORTIONS[item.name]}
+            </Text>
+          )}
         </div>
         <ErrorNote message={recipes.error} onRetry={recipes.reload} />
         {!found && !recipes.error && <Loading />}
