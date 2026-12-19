@@ -20,6 +20,12 @@ const PATHS = {
       <path d="M7 17h10" />
     </>
   ),
+  Histórico: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M6 20v-6h3v6M11 20V5h3v15M16 20v-9h3v9" />
+    </>
+  ),
   Assistente: (
     <>
       <path d="M4 5h16v11H9l-5 4z" />

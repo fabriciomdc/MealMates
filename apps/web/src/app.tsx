@@ -7,6 +7,7 @@ import { Avatar } from "./components/avatar.tsx";
 import { LogoMark } from "./components/logo.tsx";
 import { ErrorNote, Icon } from "./components/ui.tsx";
 import { theme as mantineTheme } from "./mantine-theme.ts";
+import { HistoryPage } from "./pages/history-page.tsx";
 import { Login } from "./pages/login.tsx";
 import { Plan } from "./pages/plan.tsx";
 import { ProfilePage } from "./pages/profile-page.tsx";
@@ -14,7 +15,7 @@ import { Recipes } from "./pages/recipes.tsx";
 import { Today } from "./pages/today.tsx";
 import { useTheme } from "./theme.ts";
 
-const TABS = ["Hoje", "Plano", "Receitas", "Perfil"] as const;
+const TABS = ["Hoje", "Plano", "Receitas", "Histórico", "Perfil"] as const;
 
 export function App() {
   const [theme, setTheme, scheme] = useTheme();
@@ -74,6 +75,7 @@ function Home(props: HomeProps) {
         {tab === "Hoje" && <Today profile={profile} />}
         {tab === "Plano" && <Plan profile={profile} onSaved={reload} />}
         {tab === "Receitas" && <Recipes />}
+        {tab === "Histórico" && <HistoryPage profile={profile} />}
         {tab === "Perfil" && <ProfilePage profile={profile} onSaved={reload} {...props} />}
         <div className="h-20 flex-none" />
       </main>

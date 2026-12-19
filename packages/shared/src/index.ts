@@ -2,6 +2,7 @@ export * from "./art.ts";
 export * from "./calc.ts";
 export * from "./dish.ts";
 export * from "./health.ts";
+export * from "./history.ts";
 export * from "./plan.ts";
 export * from "./prep.ts";
 export * from "./schemas.ts";
