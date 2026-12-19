@@ -1,5 +1,6 @@
 import { MEALS, type Meal, MONTH_PLAN, type PlanItem } from "./plan.ts";
 
+const FIRST_PLAN_MONDAY = "2026-12-21";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const mondayOf = (year: number, month: number, day: number) => {
@@ -14,7 +15,7 @@ function weeksSince(start: string, date: Date): number {
 }
 
 export function planPosition(date: Date, start?: string | null): { week: number; day: number } {
-  const weeks = start ? weeksSince(start, date) : Math.floor((date.getDate() - 1) / 7);
+  const weeks = weeksSince(start ?? FIRST_PLAN_MONDAY, date);
   const length = MONTH_PLAN.length;
   return { week: ((weeks % length) + length) % length, day: (date.getDay() + 6) % 7 };
 }

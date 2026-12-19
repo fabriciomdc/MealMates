@@ -31,7 +31,7 @@ export function PlanStart({ profile, onSaved }: { profile: Profile; onSaved: (st
         </Button>
       </div>
       <Text size="12px" c="dimmed">
-        {profile.planStart ? "As semanas trocam na segunda-feira." : "Sem data, a semana segue o dia do mês."}
+        {profile.planStart ? "As semanas trocam na segunda-feira." : "Sem data, a semana 1 começa em 21/12."}
       </Text>
       <ErrorNote message={error} />
     </Paper>

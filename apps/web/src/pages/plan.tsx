@@ -12,6 +12,7 @@ import {
 } from "@mealmates/shared";
 import { useState } from "react";
 import { PlanStart } from "../components/plan-start.tsx";
+import { PrepCard } from "../components/prep-card.tsx";
 import { DishSheet } from "../components/dish-sheet.tsx";
 import { RecipeArt } from "../components/recipe-art.tsx";
 import { useDishPhotos } from "../components/recipe-photo.tsx";
@@ -65,6 +66,7 @@ export function Plan({ profile, onSaved }: { profile: Profile; onSaved: () => vo
             onSaved();
           }}
         />
+        <PrepCard week={week} />
         {desktop ? (
           <>
             <div className="flex gap-2">

@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { MEALS } from "./plan.ts";
 import { currentMeal, planOptions, planPosition } from "./today.ts";
 
-test("posição no plano começa na segunda e repete após 4 semanas", () => {
-  assert.deepEqual(planPosition(new Date(2026, 11, 3)), { week: 0, day: 3 });
-  assert.deepEqual(planPosition(new Date(2026, 11, 29)), { week: 0, day: 1 });
+test("sem data de início, a semana 1 começa na segunda 21/12/2026", () => {
+  assert.deepEqual(planPosition(new Date(2026, 11, 3)), { week: 1, day: 3 });
+  assert.deepEqual(planPosition(new Date(2026, 11, 29)), { week: 1, day: 1 });
 });
 
 test("opções do plano são da própria refeição e sem repetição", () => {

@@ -20,3 +20,9 @@ test("receita do próprio prato vem antes das bases relacionadas", () => {
 test("prato sem receita não recebe uma parecida", () => {
   assert.deepEqual(sut("Hambúrguer caseiro no brioche e batata-doce na airfryer"), []);
 });
+
+test("prato com acompanhamento encontra a receita principal", () => {
+  assert.deepEqual(recipesForDish("Fricassê de frango, arroz e salada", [{ name: "Fricassê de frango" }]), [
+    { name: "Fricassê de frango" },
+  ]);
+});
